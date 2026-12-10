@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9.2";
+const APP_VERSION="9.3";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1019,7 +1019,7 @@ function viewToday(app){
   const off=dl||{};
   app.innerHTML=`
   <div class="stack"><span class="label">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})} · Week ${week} · ${esc(S.plan?.phase||"")}</span><h1>Today</h1></div>
-  ${Store.mode!=="cloud"?`<div class="notice warn"><b>${window.NECKLAB_STANDALONE?"Data is saved on this device only.":"Saving only in this browser."}</b><span class="small">${window.NECKLAB_STANDALONE?"Use Export and Import on the Insights tab to move data between devices or into the Claude version.":"Open Neck Lab inside Claude while signed in to keep your data in your account and see it on both phone and computer."}</span></div>`:""}
+  ${Store.mode!=="cloud"&&!(typeof GH!=="undefined"&&GH.on())?`<div class="notice warn"><b>${window.NECKLAB_STANDALONE?"Data is saved on this device only.":"Saving only in this browser."}</b><span class="small">${window.NECKLAB_STANDALONE?"Use Export and Import on the Insights tab to move data between devices or into the Claude version.":"Open Neck Lab inside Claude while signed in to keep your data in your account and see it on both phone and computer."}</span></div>`:""}
   ${rf?`<div class="notice bad"><b>You reported warning signs.</b><span class="small">Please get these checked by a doctor before or alongside the plan. <a href="#intake" id="rfEdit">Review answers</a></span></div>`:""}
   ${!S.profile?.intakeDone?`<div class="notice acc"><b>Finish the intake questions</b><span class="small">The plan and analysis are generic until you do.</span><div><button class="btn sm primary" id="doIntake">Start intake</button></div></div>`:""}
   <div class="grid2">
