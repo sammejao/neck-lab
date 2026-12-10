@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9.3";
+const APP_VERSION="9.4";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1127,6 +1127,7 @@ function progressionHints(){
     const flare=ss[0].symAfter!=null&&ss[0].symBefore!=null&&ss[0].symAfter-ss[0].symBefore>=3;
     if(flare){out.push(`${ex.name}: symptoms rose ${ss[0].symAfter-ss[0].symBefore} points last time. Keep the dose the same or reduce it.`);continue}
     if(ss.length<2)continue;
+    if(ss.some(w=>w.entries.find(e=>e.exId===it.exId)?.planned))continue;
     const ok=ss.every(w=>{const e=w.entries.find(e=>e.exId===it.exId);const sets=(e?.sets||[]).filter(s=>s.r||s.h);if(sets.length<(it.sets||1))return false;
       return sets.every(s=>(it.hold?(+s.h||0)>=it.hold:(+s.r||0)>=(it.reps||1))&&(s.rpe==null||s.rpe===""||+s.rpe<=7))&&!(w.symAfter-w.symBefore>=2)});
     if(ok)out.push(`${ex.name}: two good sessions in a row. ${it.hold?`Try ${it.hold+5} s holds.`:it.unit==="kg"&&it.load?`Try ${+it.load+(+it.load>=10?2:1)} kg.`:`Add 2 reps per set.`}`);
@@ -1147,17 +1148,21 @@ function viewLog(app){
   <div class="card" id="exList">${items.length?items.map(it=>exLogger(it)).join(""):`<p class="muted">No exercises here. Add some on the Plan tab.</p>`}</div>
   <div class="card"><label class="stack"><span class="label">Neck symptoms after (0-10)</span><input type="number" id="symA" min="0" max="10" inputmode="numeric"></label>
   <label class="stack"><span class="label">Notes</span><textarea id="wNote" placeholder="How did it feel? Anything provoke symptoms?"></textarea></label>
-  <div class="row between"><span class="small muted"><b>RPE</b> is effort on a 1-10 scale: 7 means about 3 more reps were possible, 10 means none.</span><button class="btn primary" id="saveW">Save session</button></div></div>
+  <div class="row between"><span class="small muted">Just tick what you did; it saves the planned sets and your last weights. Open "Log sets" only if you want to record something different.</span><button class="btn primary" id="saveW">Save session</button></div></div>
   <div class="card"><h2>Recent sessions</h2><div class="list" id="hist">${historyHtml()}</div></div>`;
   $$("#blk input").forEach(r=>r.onchange=()=>{logBlock=r.value;render()});
   $$("[data-addset]").forEach(b=>b.onclick=()=>{const g=b.previousElementSibling;const n=$$(".srow",g).length+1;g.insertAdjacentHTML("beforeend",setRow(b.dataset.addset,n,{},g.dataset.mode))});
   bindExInfo(app);
   $("#saveW").onclick=async()=>{
     const entries=[];
-    for(const el of $$("[data-ex]")){const sets=$$(".srow",el).map(r=>{let rpe=r.querySelector("[data-k=rpe]")?.value||"";if(rpe!==""&&+rpe>10)rpe=String(Math.round(+rpe/10));return {w:r.querySelector("[data-k=w]")?.value||"",r:r.querySelector("[data-k=r]")?.value||"",h:r.querySelector("[data-k=h]")?.value||"",rpe}}).filter(s=>s.w||s.r||s.h);
+    for(const el of $$("[data-ex]")){const sets=$$(".srow",el).map(r=>{let rpe=r.querySelector("[data-k=rpe]")?.value||"";if(rpe!==""&&+rpe>10)rpe=String(Math.round(+rpe/10));return {w:r.querySelector("[data-k=w]")?.value||"",r:r.querySelector("[data-k=r]")?.value||"",h:r.querySelector("[data-k=h]")?.value||"",rpe}}).filter(s=>s.r||s.h);
       const done=el.querySelector("[data-done]")?.checked;const mins=el.querySelector("[data-k=min]")?.value;
-      if(sets.length||done)entries.push({exId:el.dataset.ex,sets:mins?[{r:mins}]:sets,done:!!done})}
-    if(!entries.length){toast("Fill in at least one exercise");return}
+      if(mins)entries.push({exId:el.dataset.ex,sets:[{r:mins}],done:true});
+      else if(sets.length)entries.push({exId:el.dataset.ex,sets,done:true});
+      else if(done){const it=items.find(i=>i.exId===el.dataset.ex)||{};const last=lastSetsFor(el.dataset.ex);
+        const ps=EX[el.dataset.ex]?.cat&&["Cardio","Office","Stretch","Mobility"].includes(EX[el.dataset.ex].cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(last?.[i]?.w||it.load||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
+        entries.push({exId:el.dataset.ex,sets:ps,done:true,planned:true})}}
+    if(!entries.length){toast("Tick at least one exercise");return}
     const sb=$("#symB").value,sa=$("#symA").value;
     const w={date:$("#wDate").value||today(),ts:Date.now(),block,entries,symBefore:sb===""?null:+sb,symAfter:sa===""?null:+sa,note:$("#wNote").value.trim()};
     await save("workouts",w);toast("Session saved");logBlock=null;go("today");
@@ -1180,7 +1185,8 @@ function exLogger(it){
   return `<div class="ex" data-ex="${it.exId}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><button class="exname" data-exinfo="${it.exId}">${figSVG(ex.pic)}<b>${esc(ex.name)}</b></button><span class="dose">${esc(doseText(it))}</span></div>
    ${ex.caution?`<span class="small" style="color:var(--warn)">${esc(ex.caution)}</span>`:""}
    ${last?`<span class="small muted">Last time: ${last.map(s=>[s.w&&s.w+(it.unit==="band"?"":" kg"),s.r&&s.r+" reps",s.h&&s.h+" s",s.rpe&&"RPE "+s.rpe].filter(Boolean).join(" ")).join(" / ")}</span>`:""}
-   ${mode==="check"?`<label class="row"><input type="checkbox" data-done style="width:20px;height:20px"> Done${ex.cat==="Cardio"?` <input type="number" class="cell" data-k="min" placeholder="min" style="width:80px" aria-label="Minutes">`:""}</label>`:`${head}<div data-mode="${mode}" class="stack" style="gap:6px">${rows}</div><button class="btn sm ghost" data-addset="${it.exId}" style="align-self:flex-start">+ Set</button>`}</div>`;
+   <label class="row"><input type="checkbox" data-done style="width:22px;height:22px"> Done${ex.cat==="Cardio"?` <input type="number" class="cell" data-k="min" placeholder="min" style="width:80px" aria-label="Minutes">`:""}</label>
+   ${mode==="check"?"":`<details><summary class="small muted" style="cursor:pointer">Log sets and weights (optional)</summary>${head}<div data-mode="${mode}" class="stack" style="gap:6px">${rows}</div><button class="btn sm ghost" data-addset="${it.exId}" style="align-self:flex-start">+ Set</button></details>`}</div>`;
 }
 function historyHtml(){
   const ws=[...S.workouts].sort((a,b)=>b.ts-a.ts).slice(0,12);
