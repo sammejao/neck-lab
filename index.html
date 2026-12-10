@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9";
+const APP_VERSION="9.1";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1951,20 +1951,19 @@ function viewInsights(app){
   };
   $("#imp").onclick=()=>$("#impFile").click();
   $("#impFile").onchange=async e=>{
-    const f=e.target.files[0];if(!f)return;
+    const f=e.target.files[0];e.target.value="";if(!f)return;
     let d;try{d=JSON.parse(await f.text())}catch(err){toast("That file isn't valid JSON");return}
     if(!d||typeof d!=="object"||!(d.profile||d.plan||COLLS.some(c=>Array.isArray(d[c])))){toast("That doesn't look like a Neck Lab export");return}
     const n=COLLS.reduce((t,c)=>t+(Array.isArray(d[c])?d[c].length:0),0);
-    if(!confirmImport(n))return;
+    toast("Importing "+n+" entries…");
     if(d.profile)await saveDoc("profile",d.profile);
     if(d.plan)await saveDoc("plan",d.plan.format===2?d.plan:migratePlan(d.plan));
     for(const c of COLLS)for(const it of (Array.isArray(d[c])?d[c]:[]))if(it&&it.id){const i=S[c].findIndex(x=>x.id===it.id);const keep=i>=0&&S[c][i].img&&!it.img?{img:S[c][i].img}:{};await save(c,{...it,...keep})}
-    toast("Imported "+n+" entries");render();
+    toast("Imported "+n+" entries. Entries with the same id were updated; nothing was deleted.");render();
   };
 
 }
 
-function confirmImport(n){const b=$("#imp");if(b.dataset.confirm==="1")return true;b.dataset.confirm="1";b.textContent="Choose the file again to merge "+n+" entries";toast("Entries with the same id are replaced; nothing else is deleted.");return false}
 
 /* ---------- sync through a private GitHub repo (standalone app) ----------
    Small collections are one file each (data/<name>.json, {items, deleted}).
