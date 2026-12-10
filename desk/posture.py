@@ -1,8 +1,20 @@
 """Optional webcam posture tracking, processed on this computer.
 
 A camera on top of the monitor sees you from the front. MediaPipe finds the
-ears, nose and shoulders in each frame; the numbers are compared with your own
-calibration (sitting tall and relaxed). No pictures are saved.
+ears, nose and shoulders in each frame. No pictures are saved.
+
+What the research supports, and so what this tracks:
+- There is no single correct posture (Slater et al., JOSPT 2019). Sitting "tall"
+  is itself muscle work. So the reference is you sitting relaxed and supported,
+  and only large, sustained drifts from it count.
+- Sustained static load without rest gaps in the upper trapezius is the best
+  supported mechanism for office neck-shoulder pain (Veiersted et al. 1993;
+  low task variation RR 1.27 in the Jun et al. 2017 meta-analysis). So the main
+  signal is how long you stay still, not the exact angle.
+- Raised shoulders and head held down are tracked as sustained streaks only.
+  Neck flexion over 20 degrees for most of the day showed only a non-significant
+  trend in the best cohort (Ariens et al. 2001), so it is a nudge about the
+  screen, never an alarm.
 """
 import math, os, time, threading, statistics, urllib.request
 
@@ -35,7 +47,32 @@ def features(lm, w, h):
         "sh_diff": (ls[1] - rs[1]) / sw,              # positive = right shoulder higher
         "tilt": ear_angle - sh_angle,                 # head tilt relative to the shoulders
         "sw": sw,
+        "cx": (ls[0] + rs[0]) / 2 / sw,               # body position, for movement detection
+        "cy": sh_mid_y / sw,
     }
+
+
+MOVE = {"pos": 0.12, "tilt": 4.0, "nose": 0.06}   # change between samples that counts as moving
+
+
+def moved(f, prev):
+    """True if head or body shifted noticeably since the previous sample."""
+    if not f or not prev:
+        return True
+    return (math.hypot(f["cx"] - prev["cx"], f["cy"] - prev["cy"]) > MOVE["pos"]
+            or abs(f["tilt"] - prev["tilt"]) > MOVE["tilt"]
+            or abs(f["nose_drop"] - prev["nose_drop"]) > MOVE["nose"])
+
+
+SETUP_STEPS = [
+    "Reference posture: relaxed and supported, not 'tall'",
+    "1. Forearms rest on the desk or armrests, shoulders dropped",
+    "2. Keyboard and mouse 10-15 cm from the desk edge",
+    "3. Top of the screen at or a little below eye level",
+    "4. Screen about an arm's length away",
+    "5. Feet flat (sitting) or weight on both feet (standing)",
+    "6. Breathe out, let the shoulders sink, look at the screen",
+]
 
 
 def classify(f, base, th=THRESH):
@@ -99,18 +136,27 @@ class Camera:
         h, w = frame.shape[:2]
         return features(res.pose_landmarks[0], w, h), frame
 
-    def calibrate(self, seconds=8, show=True):
-        """Sit tall and relaxed, looking at the screen. Returns the baseline."""
+    def calibrate(self, seconds=8, prep=12, show=True):
+        """Show the setup checklist for `prep` seconds, then record the relaxed reference."""
         import cv2
         samples = []
-        end = time.time() + seconds
+        start = time.time()
+        end = start + prep + seconds
         while time.time() < end:
             f, frame = self.read()
-            samples.append(f)
+            left = start + prep - time.time()
+            if left <= 0:
+                samples.append(f)
             if show and frame is not None:
-                txt = "Sit tall and relaxed, look at the screen" if f else "Can't see your ears and shoulders"
-                cv2.putText(frame, txt, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 200, 255), 2)
-                cv2.imshow("Neck Lab calibration", frame)
+                lines = SETUP_STEPS if left > 0 else ["Recording... stay relaxed and keep working normally"]
+                if left > 0:
+                    lines = lines + [f"Starting in {int(left) + 1} s"]
+                if not f:
+                    lines = lines + ["Can't see your ears and shoulders: check camera angle and light"]
+                for i, t in enumerate(lines):
+                    cv2.putText(frame, t, (14, 30 + 26 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 4)
+                    cv2.putText(frame, t, (14, 30 + 26 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 220, 255), 1)
+                cv2.imshow("Neck Lab reference posture", frame)
                 cv2.waitKey(1)
         if show:
             cv2.destroyAllWindows()
@@ -119,11 +165,17 @@ class Camera:
     def loop(self, tracker, is_active):
         """Sample every few seconds while you're at the computer; camera off when you're away."""
         th = dict(THRESH, **(self.cfg.get("thresholds") or {}))
+        prev = None
         while not self.stop.is_set():
             if self.cfg.get("camera_enabled") and is_active():
                 try:
                     f, _ = self.read()
-                    s = classify(f, self.cfg.get("calibration"), th)
+                    pos = getattr(tracker, "position", "sit")
+                    base = self.cfg.get("calibration_stand") if pos == "stand" and self.cfg.get("calibration_stand") else self.cfg.get("calibration")
+                    s = classify(f, base, th)
+                    if f:
+                        s["moved"] = moved(f, prev)
+                        prev = f
                     s["ts"] = time.time()
                     tracker.posture_sample(s)
                 except Exception as e:

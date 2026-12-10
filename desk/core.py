@@ -21,6 +21,8 @@ DEFAULTS = {
     "camera_index": 0,
     "camera_interval_s": 5,
     "posture_nudges": True,       # pop-up when shoulders stay raised for a while
+    "still_nudge_min": 20,        # webcam: pop-up after this long without moving head or body
+    "down_nudge_min": 15,         # webcam: pop-up when the head stays tipped down this long
     "port": 47321,
     "allowed_origins": ["*"],     # set to your app's address, e.g. https://you.github.io
     "app_url": "",                # your Neck Lab address, opened from the tray menu
@@ -175,7 +177,8 @@ def posture_summary(samples):
         "head_down_pct": pct("down"),
         "head_tilted_pct": pct("tilted"),
         "head_tilt_deg_median": med("tilt"),
-        "note": "Webcam estimates compared with your own calibration. Trends over days mean more than single numbers.",
+        "still_pct": round(100 * sum(1 for p in ok if p.get("moved") is False) / len(ok)),
+        "note": "Webcam estimates compared with your relaxed reference. How often you move matters more than the exact angles; trends over days mean more than single numbers.",
     }
 
 
@@ -200,6 +203,8 @@ class Tracker:
         self.day = None
         self.log = None
         self.raised_streak = 0
+        self.still_streak = 0
+        self.down_streak = 0
         self.cooldown_until = 0
 
     # -- log helpers --
@@ -235,7 +240,7 @@ class Tracker:
                 self.position = "stand" if self.position == "sit" else "sit"
                 self.event("position", to=self.position)
             self.position_since = ts
-        elif kind == "posture":
+        elif kind in ("posture", "still", "head_down"):
             self.snooze_until["posture"] = ts + 20 * 60
         elif kind == "arrive" and answer == "done":
             self.event("warmup")
@@ -251,6 +256,9 @@ class Tracker:
             log = self._ensure_day(sample["ts"])
             log["posture"].append(sample)
         self.raised_streak = self.raised_streak + 1 if sample.get("raised") else 0
+        if sample.get("ok"):
+            self.still_streak = 0 if sample.get("moved", True) else self.still_streak + 1
+            self.down_streak = self.down_streak + 1 if sample.get("down") else 0
 
     def tick(self):
         cfg = self.cfg
@@ -305,6 +313,12 @@ class Tracker:
         elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.raised_streak * cfg["camera_interval_s"] >= 180 and ts >= self.snooze_until["posture"]:
             out = {"kind": "posture"}
             self.raised_streak = 0
+        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.still_streak * cfg["camera_interval_s"] >= cfg["still_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
+            out = {"kind": "still", "minutes": cfg["still_nudge_min"]}
+            self.still_streak = 0
+        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.down_streak * cfg["camera_interval_s"] >= cfg["down_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
+            out = {"kind": "head_down"}
+            self.down_streak = 0
         if out:
             self.open_prompt = out["kind"]
         return out

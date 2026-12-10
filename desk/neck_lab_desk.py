@@ -22,6 +22,8 @@ TEXT = {
     "arrive": ("Good morning", "Start with the 3-minute warm-up: shrug and drop ×10, band pull-apart 2×15, seated chin nod 5×5 s, upper-back rotation 5 each side.", "Done", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
     "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
+    "still": ("You've been very still", "About 20 minutes without moving much. No posture is wrong, staying in one is the problem. Roll the shoulders, lean back, shift your weight or stand for a minute.", "Moved", "Snooze 20 min"),
+    "head_down": ("Head tipped down for a while", "If you are reading the screen, raise it so the top is near eye level, or bring the document up. If you are reading paper, that's fine; look up and far for 20 s.", "OK", "Snooze 20 min"),
 }
 
 
@@ -158,8 +160,9 @@ class App:
             finally:
                 cam.release()
             if base:
-                self.cfg["calibration"] = base
-                msg = "Calibrated. Posture tracking compares against this."
+                key = "calibration_stand" if self.tr.position == "stand" else "calibration"
+                self.cfg[key] = base
+                msg = ("Standing" if key == "calibration_stand" else "Sitting") + " reference saved. Do the other position too when you switch."
             else:
                 msg = "Couldn't see your ears and shoulders. Check the camera angle and light, then try again."
             self.cfg["camera_enabled"] = was

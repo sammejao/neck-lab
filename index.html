@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9.1";
+const APP_VERSION="9.2";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1368,6 +1368,31 @@ function aggMetrics(items,view){
   for(const k of keys){const vs=all.map(m=>m[k]).filter(v=>v!=null&&!isNaN(v));if(!vs.length)continue;mean[k]=avg(vs);spread[k]=[Math.min(...vs),Math.max(...vs)]}
   return {mean,spread,each:all,n:items.filter(it=>Object.keys(it.pts).length).length};
 }
+const SIT_GUIDE={
+  head:"There is no single correct way to sit. Studies have not found one posture that prevents neck or back pain, and sitting bolt upright is itself muscle work. What the evidence does support is (1) taking load off the shoulders by supporting the forearms, (2) a screen you don't have to reach for or look down at, and (3) changing position often. For you, the third one matters most: your tension comes back in any position you hold at the computer.",
+  setup:[
+    ["Forearms supported","Rest the whole forearm on the desk or on armrests so the shoulders can hang. In a one-year trial with call-centre workers, forearm support plus training roughly halved new neck-shoulder disorders (Rempel 2006).","strong"],
+    ["Keyboard and mouse 10-15 cm in","Leave room on the desk in front of them for the forearms. A keyboard right at the desk edge was linked to more neck pain (RR 1.46, Jun 2017 meta-analysis).","moderate"],
+    ["Screen top at or a little below eye level, about an arm's length away","A higher screen (gaze about 15° down) felt more comfortable than lower ones, though trapezius activity didn't differ (Straker 2009). If you lean in to read, zoom to 125% instead of moving closer.","moderate"],
+    ["Mouse right next to the keyboard","So the right arm doesn't reach out to the side, which lifts the shoulder.","expert"],
+    ["Chair: feet flat, seat at a height where the elbows are level with the desk","If the desk can't go lower, raise the chair and use a footrest.","expert"]],
+  move:[
+    ["Change position before it hurts","No position is harmful in itself; staying in one is. Waterloo's sit-stand research advises switching early and often and found that 2 hours of continuous standing gave half of people back pain.","moderate"],
+    ["Sit and stand roughly 1:1, up to 1:3","The Waterloo lab suggests between equal time and three times as much standing as sitting, in 30-45 minute blocks. The helper reminds you every 30 minutes.","moderate"],
+    ["Short rest gaps for the shoulders","Office workers whose upper trapezius had few short rests went on to develop trapezius pain more often (Veiersted 1993). Let the arms drop or rest them in your lap for a few seconds whenever you read or think.","moderate"],
+    ["A 2-3 minute walk every 30-45 minutes","You've said walking eases it, which makes it the most useful break you can take.","personal"]],
+  ref:"For the webcam reference, set up as above, then sit as you would when relaxed and working: forearms resting, shoulders dropped, looking at the middle of the screen. Do it once sitting and once standing. The helper then mainly watches how long you stay still, and only flags shoulders that stay raised for 3 minutes or a head that stays tipped down for 15.",
+  src:[["Slater et al. 2019, 'Sit up straight': time to re-evaluate, JOSPT","https://pubmed.ncbi.nlm.nih.gov/31366294/"],["Jun et al. 2017, risk factors for neck pain in office workers, meta-analysis","https://research.bond.edu.au/en/publications/physical-risk-factors-for-developing-non-specific-neck-pain-in-of/"],["Rempel et al. 2006, forearm support trial","https://www.ucsf.edu/news/2006/04/97843/forearm-supports-reduce-upper-body-pain-linked-computer-use"],["Ariëns et al. 2001, neck flexion and neck pain cohort","https://pmc.ncbi.nlm.nih.gov/articles/PMC1740110"],["Straker et al. 2009, monitor height","https://pubmed.ncbi.nlm.nih.gov/19289868/"],["University of Waterloo, sit-stand ratio","https://uwaterloo.ca/news/how-long-should-you-stand-rather-sit-your-work-station"],["Veiersted et al. 1993, trapezius rest gaps","https://pubmed.ncbi.nlm.nih.gov/8235518"]]};
+function sitGuideCard(){
+  const lvl={strong:"Trial evidence",moderate:"Some evidence",expert:"Expert advice",personal:"From your own logs"};
+  const li=a=>`<li><b>${esc(a[0])}</b> <span class="small muted">· ${esc(lvl[a[2]])}</span><br><span class="small">${esc(a[1])}</span></li>`;
+  return `<div class="card"><h2>How to sit, stand and set up</h2><p class="small">${esc(SIT_GUIDE.head)}</p>
+  <h3 class="small" style="margin:8px 0 2px">Set up the desk</h3><ol>${SIT_GUIDE.setup.map(li).join("")}</ol>
+  <h3 class="small" style="margin:8px 0 2px">Keep moving</h3><ol>${SIT_GUIDE.move.map(li).join("")}</ol>
+  <p class="small"><b>Webcam reference.</b> ${esc(SIT_GUIDE.ref)}</p>
+  <details><summary class="small" style="cursor:pointer;font-weight:600">Sources</summary><ul class="small">${SIT_GUIDE.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></details></div>`;
+}
+
 let pView="side_stand";let draft=null;let psec="photos";
 function viewPosture(app){
   const V=VIEWS_P[pView];
@@ -1382,7 +1407,7 @@ function viewPosture(app){
    <p class="small muted">Tip: take 3 photos (step away and back between each) and select them together. Claude marks each one and the app averages them, which smooths out a single odd stance.</p>
    <div id="editor"></div></div>`:""}
   ${sec==="monitor"?viewMonitorCard():""}
-  ${sec==="setup"?setupCard():""}
+  ${sec==="setup"?sitGuideCard()+setupCard():""}
   ${sec==="form"?`<div class="card"><h2>Form check from video</h2><p class="small muted">Film a few reps of an exercise or a slow head turn. The app takes still frames from the video and Claude comments on form. The video itself is not stored.</p>
    <div class="row"><select id="fcMove" style="max-width:260px">${["Chin nod (lying)","Neck rotation left and right","Neck isometrics","Dumbbell row","Shrug","Reverse fly","Desk posture while working","Other"].map(m=>`<option>${m}</option>`).join("")}</select>
    <label class="btn">Choose video<input type="file" accept="video/*" id="vFile" hidden></label></div><div id="fcOut"></div>
@@ -1943,7 +1968,7 @@ function viewInsights(app){
   $("#deskPull").onclick=async()=>{const n=await pullDesk(true);if(deskStatus?.ok)toast(n?"Added "+n+" day"+(n>1?"s":""):"Up to date");render()};
   $("#noteAdd").onclick=async()=>{const t=$("#noteTxt").value.trim();if(!t)return;S.profile=S.profile||{};S.profile.notes=[...(S.profile.notes||[]),{date:today(),text:t}];await saveDoc("profile",S.profile);toast("Note saved");render()};
   $("#exp").onclick=async()=>{
-    const data=JSON.stringify({app:"neck-lab",version:APP_VERSION,exported:new Date().toISOString(),profile:S.profile,plan:S.plan,...Object.fromEntries(COLLS.map(c=>[c,c==="posture"?S.posture.map(({img,...p})=>p):S[c]]))},null,2);
+    const data=JSON.stringify({app:"neck-lab",version:APP_VERSION,exported:new Date().toISOString(),profile:S.profile,plan:S.plan,...Object.fromEntries(COLLS.map(c=>[c,S[c]]))},null,2);
     const filename="neck-lab-"+today()+".json";
     let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
     if(dl){try{await dl.save({filename,data});return}catch(e){if(e?.code==="declined")return}}

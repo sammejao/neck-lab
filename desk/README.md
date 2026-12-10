@@ -19,7 +19,7 @@ The icon appears in the system tray. Right-click it to say whether you're sittin
 
 ## Webcam
 
-Turn on **Webcam posture tracking** in the tray menu. The first time it asks you to sit tall and relaxed for 8 seconds while looking at the screen: that's your calibration. Redo it with **Calibrate webcam** if you move the camera.
+Turn on **Webcam posture tracking** in the tray menu. The first time it shows a short setup checklist (forearms supported, keyboard 10-15 cm in, screen top at or just below eye level, arm's length away), then records you sitting relaxed, not "tall", for 8 seconds. That is your reference. Do **Calibrate webcam** once while sitting and once while standing; the helper keeps a reference for each. There is no single correct posture, so the helper mainly tells you when you've barely moved for 20 minutes, when your shoulders stay raised for 3 minutes, or when your head stays tipped down for 15. See *How to sit, stand and set up* in the app (Posture → Setup analyzer) for the evidence.
 
 - Pictures are analysed on this computer with Google's MediaPipe and never saved or sent anywhere. Only the numbers are kept.
 - The camera is used only while you're active at the computer.
