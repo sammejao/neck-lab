@@ -1,0 +1,257 @@
+"""Neck Lab desk helper.
+
+Sits in the system tray on your work computer. It notices when you arrive
+(first mouse or keyboard activity of the day), reminds you to take breaks and
+to switch between sitting and standing, and, if you turn it on, tracks
+posture with the webcam. Each reminder has Done, Snooze and Skip buttons.
+The Neck Lab app reads the daily summary from http://127.0.0.1:47321.
+"""
+import os, sys, threading, time, webbrowser, random, subprocess, queue
+import tkinter as tk
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import core
+
+ACCENT = "#1E6A86"
+BREAK_IDEAS = [
+    ("Walk for 2-3 minutes", "Water, stairs or a lap of the office. Arms loose. You feel fine when you walk, so use it."),
+    ("Shrug and drop, then look far", "Shoulders up to the ears for 2 s, let them drop and breathe out. 5 times. Then look 6 m away for 20 s."),
+    ("Band lateral raise, 2 minutes", "Once a day: raise to shoulder height and lower slowly for 2 minutes, stopping 1-2 reps short of failure."),
+    ("Stand up and turn", "Stand, arms crossed on the chest, turn the upper body side to side 5 times. Then walk to refill water."),
+]
+TEXT = {
+    "arrive": ("Good morning", "Start with the 3-minute warm-up: shrug and drop ×10, band pull-apart 2×15, seated chin nod 5×5 s, upper-back rotation 5 each side.", "Done", "Later"),
+    "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
+    "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
+}
+
+
+class App:
+    def __init__(self):
+        self.cfg = core.load_config()
+        self.tr = core.Tracker(self.cfg)
+        self.root = tk.Tk()
+        self.root.withdraw()
+        self.popup = None
+        self.ui = queue.Queue()          # work for the Tk thread from other threads
+        self.cam = None
+        self.icon = None
+        try:
+            core.serve(self.cfg, self.tr)
+        except OSError as e:
+            print("Local data endpoint not started:", e)
+        if self.cfg.get("camera_enabled"):
+            self.start_camera()
+        self.make_tray()
+        threading.Thread(target=self.push_loop, daemon=True).start()
+        self.root.after(1000, self.tick)
+        self.root.after(200, self.drain)
+
+    # ---------- main loop ----------
+    def tick(self):
+        try:
+            r = self.tr.tick()
+            if r:
+                self.show(r)
+        except Exception as e:
+            print("tick:", e)
+        self.update_tray_title()
+        self.root.after(5000, self.tick)
+
+    def drain(self):
+        while not self.ui.empty():
+            try:
+                self.ui.get_nowait()()
+            except Exception as e:
+                print("ui:", e)
+        self.root.after(200, self.drain)
+
+    def push_loop(self):
+        """Every 30 minutes, copy the day summaries to the GitHub data repo (if set up)."""
+        while True:
+            try:
+                self.tr.flush()
+                r = core.gh_push(self.cfg)
+                if r.startswith("error"):
+                    print("GitHub sync:", r)
+            except Exception as e:
+                print("GitHub sync:", e)
+            time.sleep(30 * 60)
+
+    # ---------- pop-ups ----------
+    def show(self, r):
+        kind = r["kind"]
+        if kind == "break":
+            title, body = random.choice(BREAK_IDEAS)
+            title = f"Break after {r.get('minutes', '?')} min: {title}"
+            ok, later = "Done", "Snooze 10 min"
+        elif kind == "position":
+            to = r.get("to", "stand")
+            title = "Time to stand up" if to == "stand" else "Time to sit down"
+            body = "Switch position and shake out the shoulders. Moving between positions matters more than which one you're in."
+            ok, later = "Switched", "Snooze 10 min"
+        else:
+            title, body, ok, later = TEXT[kind]
+        self.close_popup()
+        w = tk.Toplevel(self.root)
+        w.overrideredirect(True)
+        w.attributes("-topmost", True)
+        w.configure(bg="white", highlightbackground=ACCENT, highlightthickness=2)
+        tk.Label(w, text=title, bg="white", fg="#13212A", font=("Segoe UI", 12, "bold"), wraplength=330, justify="left").pack(anchor="w", padx=14, pady=(12, 4))
+        if body:
+            tk.Label(w, text=body, bg="white", fg="#566872", font=("Segoe UI", 10), wraplength=330, justify="left").pack(anchor="w", padx=14)
+        row = tk.Frame(w, bg="white")
+        row.pack(fill="x", padx=14, pady=12)
+        def press(ans):
+            self.tr.answer(kind, ans)
+            self.close_popup()
+        tk.Button(row, text=ok, command=lambda: press("done"), bg=ACCENT, fg="white", relief="flat", padx=12, pady=4).pack(side="left")
+        tk.Button(row, text=later, command=lambda: press("snoozed"), relief="flat", padx=10, pady=4).pack(side="left", padx=6)
+        if kind in ("break", "position"):
+            tk.Button(row, text="Skip", command=lambda: press("skipped"), relief="flat", padx=10, pady=4).pack(side="left")
+        w.update_idletasks()
+        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+        w.geometry(f"+{sw - w.winfo_reqwidth() - 24}+{sh - w.winfo_reqheight() - 72}")
+        self.popup = w
+        self.bell()
+        # Unanswered after 10 minutes counts as ignored.
+        w.after(10 * 60 * 1000, lambda: (self.popup is w) and press("ignored"))
+
+    def close_popup(self):
+        if self.popup is not None:
+            try:
+                self.popup.destroy()
+            except tk.TclError:
+                pass
+            self.popup = None
+
+    def bell(self):
+        try:
+            self.root.bell()
+        except tk.TclError:
+            pass
+
+    # ---------- camera ----------
+    def start_camera(self):
+        import posture
+        if self.cam is None:
+            self.cam = posture.Camera(self.cfg, core.HOME)
+            self.cam_lock = threading.Lock()
+            threading.Thread(target=self.cam.loop, args=(self.tr, lambda: self.tr.idle() < 60), daemon=True).start()
+
+    def toggle_camera(self, *_):
+        self.cfg["camera_enabled"] = not self.cfg["camera_enabled"]
+        core.save_config(self.cfg)
+        if self.cfg["camera_enabled"]:
+            self.start_camera()
+            if not self.cfg.get("calibration"):
+                self.calibrate()
+
+    def calibrate(self, *_):
+        import posture
+        def run():
+            was = self.cfg["camera_enabled"]
+            self.cfg["camera_enabled"] = False       # pause the sampling loop
+            time.sleep(self.cfg.get("camera_interval_s", 5) + 1)
+            cam = posture.Camera(self.cfg, core.HOME)
+            try:
+                base = cam.calibrate()
+            finally:
+                cam.release()
+            if base:
+                self.cfg["calibration"] = base
+                msg = "Calibrated. Posture tracking compares against this."
+            else:
+                msg = "Couldn't see your ears and shoulders. Check the camera angle and light, then try again."
+            self.cfg["camera_enabled"] = was
+            core.save_config(self.cfg)
+            self.notify(msg)
+        threading.Thread(target=run, daemon=True).start()
+
+    # ---------- tray ----------
+    def notify(self, msg):
+        if self.icon is not None and getattr(self.icon, "HAS_NOTIFICATION", False):
+            try:
+                self.icon.notify(msg, "Neck Lab")
+                return
+            except Exception:
+                pass
+        print(msg)
+
+    def make_tray(self):
+        try:
+            import pystray
+            from PIL import Image, ImageDraw
+        except ImportError:
+            print("pystray not installed: running without a tray icon")
+            return
+        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle([2, 2, 62, 62], 12, fill=ACCENT)
+        d.ellipse([30, 8, 46, 24], outline="white", width=4)
+        d.line([34, 28, 26, 56], fill="white", width=5)
+        M, I = pystray.Menu, pystray.MenuItem
+        q = lambda f: (lambda *_: self.ui.put(f))
+        menu = M(
+            I(lambda _: self.status_text(), None, enabled=False),
+            M.SEPARATOR,
+            I("Sitting", q(lambda: self.tr.set_position("sit")), checked=lambda _: self.tr.position == "sit", radio=True),
+            I("Standing", q(lambda: self.tr.set_position("stand")), checked=lambda _: self.tr.position == "stand", radio=True),
+            M.SEPARATOR,
+            I("Warm-up done", q(lambda: self.tr.event("warmup"))),
+            I("Take a break now", q(lambda: self.show({"kind": "break", "minutes": round((time.time() - (self.tr.work_since or time.time())) / 60)}))),
+            I("Pause reminders for 1 hour", q(lambda: setattr(self.tr, "paused_until", time.time() + 3600))),
+            M.SEPARATOR,
+            I("Webcam posture tracking", q(self.toggle_camera), checked=lambda _: self.cfg["camera_enabled"]),
+            I("Calibrate webcam", q(self.calibrate)),
+            M.SEPARATOR,
+            I("Open Neck Lab", lambda *_: webbrowser.open(self.cfg.get("app_url") or "http://127.0.0.1:%d/status" % self.cfg["port"])),
+            I("Open settings file", lambda *_: open_path(core.CONFIG_PATH)),
+            I("Quit", q(self.quit)),
+        )
+        self.icon = pystray.Icon("neck-lab", img, "Neck Lab", menu)
+        if sys.platform == "darwin":
+            print("On a Mac the tray icon isn't available in this build; reminders still work.")
+            self.icon = None
+            return
+        self.icon.run_detached()
+
+    def status_text(self):
+        t = self.tr
+        if not t.at_desk:
+            return "Away"
+        mins = round((time.time() - (t.work_since or time.time())) / 60)
+        return f"{'Standing' if t.position == 'stand' else 'Sitting'} · {mins} min since break"
+
+    def update_tray_title(self):
+        if self.icon is not None:
+            try:
+                self.icon.title = "Neck Lab · " + self.status_text()
+                self.icon.update_menu()
+            except Exception:
+                pass
+
+    def quit(self):
+        self.tr.flush()
+        if self.cam:
+            self.cam.stop.set()
+        if self.icon is not None:
+            self.icon.stop()
+        self.root.destroy()
+
+
+def open_path(p):
+    if sys.platform == "win32":
+        os.startfile(p)
+    elif sys.platform == "darwin":
+        subprocess.run(["open", p])
+    else:
+        subprocess.run(["xdg-open", p])
+
+
+if __name__ == "__main__":
+    app = App()
+    try:
+        app.root.mainloop()
+    finally:
+        app.tr.flush()
+        os._exit(0)   # don't wait for the tray thread

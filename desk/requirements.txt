@@ -1,0 +1,4 @@
+pystray>=0.19
+pillow>=10
+mediapipe>=0.10.14
+opencv-python>=4.9
