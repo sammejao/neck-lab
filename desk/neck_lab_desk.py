@@ -207,7 +207,7 @@ class App:
             I("Webcam posture tracking", q(self.toggle_camera), checked=lambda _: self.cfg["camera_enabled"]),
             I("Calibrate webcam", q(self.calibrate)),
             M.SEPARATOR,
-            I("Open Neck Lab", lambda *_: webbrowser.open(self.cfg.get("app_url") or "http://127.0.0.1:%d/status" % self.cfg["port"])),
+            I("Open Neck Lab", lambda *_: webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])),
             I("Open settings file", lambda *_: open_path(core.CONFIG_PATH)),
             I("Quit", q(self.quit)),
         )

@@ -25,7 +25,7 @@ DEFAULTS = {
     "down_nudge_min": 15,         # webcam: pop-up when the head stays tipped down this long
     "port": 47321,
     "allowed_origins": ["*"],     # set to your app's address, e.g. https://you.github.io
-    "app_url": "",                # your Neck Lab address, opened from the tray menu
+    "app_url": "https://sammejao.github.io/neck-lab/",  # your Neck Lab address, opened from the tray menu
     "github_repo": "",            # owner/name of your private data repo (same as in the app)
     "github_token": "",           # the same access token you pasted in the app
     "calibration": None,
