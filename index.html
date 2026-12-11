@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9.4";
+const APP_VERSION="9.5";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1632,7 +1632,7 @@ function viewMonitorCard(){
   const now=new Date();const def=pad(Math.max(0,now.getHours()-2))+":"+pad(now.getMinutes());
   const trend=sessions.filter(s=>s.stats?.median!=null).map(s=>({d:s.date,v:s.stats.median}));
   return `<div class="card" id="monCard"><div class="row between"><h2>Desk posture monitor</h2><span class="pill acc">Claude</span></div>
-   <p class="small muted">Record yourself side-on while you work, then upload the clip. The app takes one still every few minutes, Claude reads your head and neck position in each, and you see whether your posture is off from the start, drifts as you tire, or drops in certain periods.</p>
+   <p class="small muted">Film yourself side-on while you work, live with this phone or from a recording. The app takes one still every few minutes, Claude reads your head and neck position in each, and you see whether your posture is off from the start, drifts as you tire, or drops in certain periods.</p>
    <details><summary class="small" style="cursor:pointer;font-weight:600">How to record</summary><ol class="small">
     <li>Phone on a shelf or tripod, exactly side-on to you, at shoulder height, 1.5-2 m away. Plug it into a charger.</li>
     <li>Use the camera's <b>Time-lapse</b> mode. Two hours becomes a short, small clip. Normal video works too but files get big.</li>
@@ -1651,7 +1651,12 @@ function viewMonitorCard(){
     <label class="stack" style="gap:2px;flex:1;min-width:160px"><span class="label">What were you doing?</span><input type="text" id="monNote" placeholder="Coding, meetings, laptop only…"></label>
    </div>
    <p class="small muted">"Real length" is how long you actually recorded. Leave it empty for normal video; for time-lapse it is needed, since the clip is sped up.</p>
-   <div class="row"><label class="btn primary">Choose recording<input type="file" accept="video/*" id="monFile" hidden></label><button class="btn ghost" id="monStop" hidden>Cancel</button></div>
+   <div class="row"><button class="btn primary" id="liveStart">Film live with this phone</button><label class="btn">Choose recording<input type="file" accept="video/*" id="monFile" hidden></label><button class="btn ghost" id="monStop" hidden>Cancel</button></div>
+   <p class="small muted"><b>Live</b>: prop the phone side-on, plug it in and tap the button. The app takes one still every few minutes (the "Frame every" setting), keeps the screen on and saves no video. Leave Neck Lab open in front; if you switch apps or lock the phone, it pauses. Tap <b>Stop and analyse</b> when you're done.</p>
+   <div id="livePanel" hidden class="stack" style="gap:8px"><div class="row" style="gap:10px;align-items:flex-start"><div id="liveVidBox" style="width:140px"></div>
+    <div class="stack" style="gap:6px"><span class="small" id="liveStat">Starting camera…</span><select id="liveFacing" style="max-width:180px;padding:6px"><option value="user">Front camera</option><option value="environment">Back camera</option></select>
+    <div class="row"><button class="btn primary sm" id="liveStop">Stop and analyse</button><button class="btn ghost sm" id="liveCancel">Cancel</button></div></div></div>
+    <p class="small muted">Check the preview: ear, neck and shoulder in view, you seen exactly from the side, no colleagues or readable screens in the shot.</p></div>
    <p class="small" id="monStatus"></p><div id="monOut"></div>
    ${sessions.length?`<h3>Your sessions</h3>${trend.length>1?lineChart(trend,"Typical desk head angle per session","°"):""}
     <div class="list">${[...sessions].reverse().map(s=>`<details><summary class="row between" style="cursor:pointer"><span><b>${esc(fmtD(s.date))}</b> <span class="small muted">${esc(s.start||"")} · ${Math.round(s.durMin)} min</span></span><span class="num small">${s.stats?.median!=null?r1(s.stats.median)+"°":"–"}${s.stats?.drift!=null?` · drift ${s.stats.drift>0?"+":""}${r1(s.stats.drift)}°`:""}</span></summary>
@@ -1659,7 +1664,46 @@ function viewMonitorCard(){
       ${s.summary?`<div class="ai">${aiHtml(s.summary)}</div>`:""}<div><button class="btn sm danger" data-delmon="${esc(s.id)}">Delete session</button></div></div></details>`).join("")}</div>`:""}
   </div>`;
 }
+let live=null;
+function liveTick(){if(!live||!live.stream)return;const v=live.vid;if(!v||!v.videoWidth)return;
+  const s=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement("canvas");c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  const t=(Date.now()-live.t0)/60000;c.toBlob(b=>{live.frames.push({blob:b,canvas:c,w:c.width,h:c.height,t});liveStatus()},"image/jpeg",0.82)}
+function liveStatus(){const el=$("#liveStat");if(el&&live)el.textContent=`Recording · ${Math.round((Date.now()-live.t0)/60000)} min · ${live.frames.length} stills${document.hidden?" · paused while the app is in the background":""}`}
+async function liveCam(){
+  if(live.stream)live.stream.getTracks().forEach(t=>t.stop());
+  live.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:live.facing,width:{ideal:1280}},audio:false});
+  if(!live.vid){const v=document.createElement("video");v.muted=true;v.playsInline=true;v.autoplay=true;v.setAttribute("playsinline","");v.style.cssText="width:140px;border-radius:10px;background:#000";live.vid=v}
+  live.vid.srcObject=live.stream;await live.vid.play().catch(()=>{});liveMount();
+}
+function liveMount(){const box=$("#liveVidBox");if(box&&live?.vid&&live.vid.parentNode!==box){box.appendChild(live.vid);live.vid.play().catch(()=>{})}}
+async function liveWake(){try{if(navigator.wakeLock&&!document.hidden)live.wake=await navigator.wakeLock.request("screen")}catch(e){}}
+function liveEnd(){if(!live)return;clearInterval(live.timer);clearInterval(live.clock);live.stream?.getTracks().forEach(t=>t.stop());try{live.wake?.release()}catch(e){}document.removeEventListener("visibilitychange",live.vis);const l=live;live=null;return l}
+async function liveBegin(){
+  if(!navigator.mediaDevices?.getUserMedia){toast("This browser can't use the camera here");return}
+  if(mon.busy||live)return;
+  const interval=+$("#monInt").value||5;
+  live={frames:[],t0:Date.now(),interval,facing:"user",stream:null,timer:null,clock:null,wake:null};
+  $("#livePanel").hidden=false;$("#liveStart").disabled=true;
+  const n=new Date();$("#monDate").value=today();$("#monStart").value=pad(n.getHours())+":"+pad(n.getMinutes());
+  try{await liveCam()}catch(e){liveEnd();$("#livePanel").hidden=true;$("#liveStart").disabled=false;toast("Camera blocked. Allow camera access for this site and try again.");return}
+  await liveWake();
+  live.vis=()=>{if(!live)return;if(!document.hidden){liveWake();liveCam().catch(()=>{})}liveStatus()};
+  document.addEventListener("visibilitychange",live.vis);
+  setTimeout(liveTick,4000);
+  live.timer=setInterval(liveTick,interval*60000);live.clock=setInterval(liveStatus,20000);liveStatus();
+}
+function bindLive(){
+  const b=$("#liveStart");if(!b)return;
+  b.onclick=liveBegin;
+  if(live){$("#livePanel").hidden=false;b.disabled=true;liveMount();liveStatus()}
+  $("#liveFacing").onchange=async e=>{if(!live)return;live.facing=e.target.value;try{await liveCam()}catch(err){toast("Couldn't switch camera")}};
+  $("#liveCancel").onclick=()=>{liveEnd();$("#livePanel").hidden=true;b.disabled=false};
+  $("#liveStop").onclick=()=>{if(!live)return;liveTick();setTimeout(()=>{const l=liveEnd();$("#livePanel").hidden=true;b.disabled=false;
+    const t0=l.frames[0]?.t||0;l.frames.forEach(f=>f.t-=t0);const durMin=Math.max((Date.now()-l.t0)/60000-t0,(l.frames.at(-1)?.t||0));if(l.frames.length<4){toast("Too short: record at least 4 stills (about "+4*l.interval+" min)");return}
+    runMonitor({live:true,frames:l.frames,durMin,interval:l.interval})},400)};
+}
 function bindMonitorCard(){
+  bindLive();
   const f=$("#monFile");if(!f)return;
   f.onchange=e=>{const file=e.target.files[0];e.target.value="";if(file)runMonitor(file)};
   const st=$("#monStop");if(st)st.onclick=()=>{mon.ctrl?.abort();mon.busy=false;st.hidden=true;$("#monStatus").textContent="Cancelled."};
@@ -1679,21 +1723,27 @@ async function runMonitor(file){
   const sample=await getSample();
   if(!sample){status.textContent="Claude isn't available in this view. Open Neck Lab inside Claude.";return}
   const lim=await sample.limits().catch(()=>null);if(!lim?.images){status.textContent="Sending images to Claude isn't available in this view.";return}
-  const date=$("#monDate").value||today(),start=$("#monStart").value||"",interval=+$("#monInt").value||5,durIn=+$("#monDur").value||0;
+  const isLive=!!file?.live;
+  const date=$("#monDate").value||today(),start=$("#monStart").value||"",interval=isLive?file.interval:(+$("#monInt").value||5),durIn=isLive?file.durMin:(+$("#monDur").value||0);
   const t0=$("#monT0").value,t1=$("#monT1").value,note=$("#monNote").value.trim();
   mon.busy=true;mon.ctrl=new AbortController();const signal=mon.ctrl.signal;const stopBtn=$("#monStop");if(stopBtn)stopBtn.hidden=false;const finish=()=>{mon.busy=false;if(stopBtn)stopBtn.hidden=true};
-  status.innerHTML=`<span class="spin"></span> Reading the video…`;out.innerHTML="";
+  out.innerHTML="";
+  let frames,durMin;
+  if(isLive){durMin=file.durMin;frames=file.frames;
+    if(frames.length>48){const k=frames.length/48;frames=Array.from({length:48},(_,j)=>frames[Math.floor(j*k)])}}
+  else{
+  status.innerHTML=`<span class="spin"></span> Reading the video…`;
   // Probe length first so the frame count matches the real duration.
   let videoSec;
   try{videoSec=await new Promise((res,rej)=>{const v=document.createElement("video");v.preload="metadata";v.muted=true;const u=URL.createObjectURL(file);v.src=u;v.onloadedmetadata=()=>{URL.revokeObjectURL(u);res(v.duration)};v.onerror=()=>rej(new Error("video"));setTimeout(()=>rej(new Error("timeout")),20000)})}
   catch(e){finish();status.textContent="Couldn't open that video. Try a different format, or export it from Photos first.";return}
-  const durMin=durIn||videoSec/60;
+  durMin=durIn||videoSec/60;
   if(!durIn&&videoSec<180){status.innerHTML=`This clip is only ${Math.round(videoSec)} s long. If it's a time-lapse, enter the real length in minutes above and choose the file again.`;finish();return}
   const n=Math.max(4,Math.min(48,Math.floor(durMin/interval)+1));
   const fracs=Array.from({length:n},(_,k)=>k/(n-1)*0.995);
-  let frames;
   try{({frames}=await extractAt(file,fracs,640))}catch(e){finish();status.textContent="Couldn't take frames from that video. A shorter clip or time-lapse usually works.";return}
   frames.forEach((f,k)=>f.t=fracs[k]/0.995*durMin);
+  }
   const B=Math.max(1,Math.min(8,lim.images.maxCount||8));
   const prev=[...S.posture].filter(p=>p.view==="side_sit"&&p.metrics?.cva!=null).map(p=>p.metrics.cva);
   for(let i=0;i<frames.length;i+=B){
@@ -1730,7 +1780,7 @@ Return ONLY a JSON array with one object per image, in order: [{"i": frame numbe
   // Keep 8 small marked thumbnails: evenly spread, so the record shows what Claude measured.
   const pick=[...new Set(Array.from({length:Math.min(8,frames.length)},(_,k)=>Math.round(k*(frames.length-1)/Math.max(1,Math.min(8,frames.length)-1))))];
   const thumbs=pick.map(k=>{const m=drawMarks(frames[k]);const c=document.createElement("canvas");const sc=Math.min(1,220/Math.max(m.width,m.height));c.width=Math.round(m.width*sc);c.height=Math.round(m.height*sc);c.getContext("2d").drawImage(m,0,0,c.width,c.height);return {t:fr[k].t,cva:fr[k].cva,img:c.toDataURL("image/jpeg",0.6)}});
-  const rec={date,ts:Date.now(),start,durMin:Math.round(durMin),interval,note,tensionStart:t0===""?null:+t0,tensionEnd:t1===""?null:+t1,frames:fr,stats,thumbs,summary:null};
+  const rec={date,ts:Date.now(),start,durMin:Math.round(durMin),interval,note,source:isLive?"live":"video",tensionStart:t0===""?null:+t0,tensionEnd:t1===""?null:+t1,frames:fr,stats,thumbs,summary:null};
   mon.frames=frames;mon.result=rec;
   out.innerHTML=`${monChart(fr,start,durMin)}${monStatsHtml(stats)}<details><summary class="small" style="cursor:pointer;font-weight:600">Check the frames (${frames.length})</summary><p class="small muted">Orange dots are where Claude placed ear, neck and shoulder. If several are clearly off, the angles are unreliable; re-record with the ear and neck better in view.</p><div class="thumbs" id="monThumbs"></div></details><div id="monSum"></div>`;
   const th=$("#monThumbs");frames.forEach((f,k)=>{const fig=document.createElement("figure");const im=document.createElement("img");im.src=drawMarks(f).toDataURL("image/jpeg",0.7);im.alt="Frame";im.style.aspectRatio="auto";const cap=document.createElement("figcaption");cap.className="num";cap.textContent=clockAt(start,f.t)+(f.cva!=null?" · "+r1(f.cva)+"°":f.present?" · –":" · away")+(f.conf==="low"?" (low)":"");fig.append(im,cap);th.appendChild(fig)});
