@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="9.5";
+const APP_VERSION="10.0";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -368,6 +368,8 @@ const EVIDENCE_BRIEF=`Evidence context (use it, stay accurate, say plainly when 
 - Superficial back line / fascial chain explanations (hamstrings to neck) have weak evidence. Relief after hamstring stretching could also reflect neural mechanosensitivity (slump-type neural tension) or non-specific effects; it can be tested as a self-experiment.
 - Computer work: sustained low-level upper trapezius activity with too few rest gaps is linked to neck-shoulder pain in office workers (EMG studies; the "Cinderella" idea, moderate evidence). Forearm support on the desk or armrests reduced neck-shoulder pain incidence in a call-centre trial (Rempel et al. 2006). Two minutes a day of elastic-band lateral raises reduced neck-shoulder pain in office workers (Andersen et al. 2011). Mental demand raises trapezius activity during screen work.
 - New daily persistent headache: a daily headache from a clearly remembered start that does not let up for over 3 months; a clinician diagnosis after excluding secondary causes.
+- Breathing mechanics: people with chronic neck pain on average show weaker respiratory muscles and more upper-chest (accessory) breathing (e.g. Dimitriadis et al. 2013), and forward head posture correlates with slightly lower lung volumes in small cross-sectional studies; these are associations, not proof that breathing pattern causes neck pain. The scalenes are active on every quiet breath in healthy people, so "neck muscles help breathing" is partly normal. Breathing retraining added to neck exercise shows small benefits in small, low-quality trials. 90/90 and similar drills (Postural Restoration Institute) lack trial evidence for neck pain. Breathing does not explain positional pulsatile tinnitus, ear fullness or triceps pain.
+- Forward head posture and rounded shoulders: exercise programs (deep neck flexors, scapular and thoracic work) improve craniovertebral angle and shoulder measures modestly in trials; craniocervical flexion training improved upright sitting during computer work (Falla et al. 2007). How much these measures cause pain is uncertain.
 - This app is not medical care. If red flags appear, tell the user to see a clinician.`;
 
 /* ---------- exercise pictures ----------
@@ -410,6 +412,17 @@ const PICS={
   run:{props:["floor"],A:pose(STAND,{h:[104,20],s:[102,37],e:[90,52],w:[98,64],e2:[114,50],w2:[122,38],k:[118,96],a:[112,118],k2:[92,106],a2:[78,124]}),B:pose(STAND,{h:[104,20],s:[102,37],e:[114,50],w:[122,38],e2:[90,52],w2:[98,64],k:[92,106],a:[78,124],k2:[118,96],a2:[112,118]})},
   eyes_far:{props:["seat","gaze"],A:SEATS,B:pose(SEATS,{f:[110,36]})},
   breathing:{props:["floor"],A:LIE,B:pose(LIE,{s:[56,119]})},
+  br_9090:{props:["floor","wall"],A:pose(LIE,{e:[70,126],w:[86,127],p:[104,122],k:[104,96],a:[134,96]}),B:pose(LIE,{s:[56,118],e:[70,124],w:[86,126],p:[104,117],k:[106,93],a:[134,96]})},
+  croc_breath:{props:["floor"],A:{h:[42,119],s:[58,123],e:[52,129],w:[36,128],p:[104,125],k:[126,127],a:[150,128],f:[42,131]},B:{h:[42,118],s:[58,119],e:[52,129],w:[36,128],p:[104,124],k:[126,127],a:[150,128],f:[42,130]}},
+  rib_side:{props:["floor"],A:{h:[40,116],s:[56,118],e:[72,110],w:[80,116],e2:[72,124],w2:[88,126],p:[104,120],k:[124,110],a:[146,122],f:[50,110]},B:{h:[40,115],s:[56,115],e:[72,106],w:[81,112],e2:[72,124],w2:[88,126],p:[104,119],k:[124,110],a:[146,122],f:[50,109]}},
+  qt_rot:{props:["floor"],A:{h:[136,90],s:[120,96],e:[114,110],w:[104,118],e2:[124,113],w2:[124,130],p:[80,98],k:[80,130],a:[56,130],f:[136,102]},B:{h:[134,88],s:[118,92],e:[116,74],w:[112,56],e2:[124,113],w2:[124,130],p:[80,98],k:[80,130],a:[56,130],f:[126,78]}},
+  wall_slide:{props:["floor"],A:pose(FRONT,{e:[72,44],w:[76,26],e2:[128,44],w2:[124,26]}),B:pose(FRONT,{e:[80,22],w:[72,6],e2:[120,22],w2:[128,6]})},
+  prone_y:{props:["floor"],A:{h:[42,119],s:[58,123],e:[34,126],w:[16,128],p:[104,125],k:[126,127],a:[150,128],f:[42,131]},B:{h:[42,118],s:[58,121],e:[36,116],w:[18,110],p:[104,125],k:[126,127],a:[150,128],f:[42,130]}},
+  pushup_plus:{props:["floor"],A:{h:[146,92],s:[132,100],e:[132,114],w:[132,128],p:[92,113],k:[70,120],a:[50,128],f:[156,100]},B:{h:[146,87],s:[132,95],e:[132,112],w:[132,128],p:[92,110],k:[70,120],a:[50,128],f:[156,95]}},
+  hk_press:{props:["floor","db_w"],A:{h:[96,40],s:[96,57],e:[108,66],w:[104,50],p:[96,98],k:[120,102],a:[120,130],k2:[82,128],a2:[62,130]},B:{h:[96,40],s:[96,57],e:[100,36],w:[98,16],p:[96,98],k:[120,102],a:[120,130],k2:[82,128],a2:[62,130]}},
+  pec_door:{props:["floor","door"],A:pose(STAND,{e:[80,37],w:[80,20]}),B:pose(STAND,{h:[108,20],s:[106,37],e:[80,37],w:[80,20],p:[102,80],k:[106,105],a:[100,130]})},
+  hf_stand:{props:["floor"],A:pose(STAND,{k:[110,105],a:[122,130],k2:[92,105],a2:[76,130]}),B:pose(STAND,{h:[104,22],s:[104,39],e:[105,60],w:[106,80],p:[104,84],k:[116,106],a:[122,130],k2:[94,108],a2:[76,130]})},
+  breath_desk:{props:["seat"],A:pose(SEATS,{e:[88,72],w:[100,76]}),B:pose(SEATS,{s:[96,54],e:[86,72],w:[99,76]})},
   hamstring:{props:["floor","strap"],A:pose(LIE,{e:[74,110],w:[92,100],k:[124,104],a:[146,128]}),B:pose(LIE,{e:[74,106],w:[94,90],k:[112,88],a:[118,62]})}
 };
 function figSVG(key,big){
@@ -429,6 +442,8 @@ function figSVG(key,big){
   if(pr.includes("bench"))props.push(`<rect class="pr" x="34" y="100" width="100" height="7" rx="2"/><line class="pr2" x1="44" y1="107" x2="44" y2="131"/><line class="pr2" x1="124" y1="107" x2="124" y2="131"/>`);
   if(pr.includes("bench_low"))props.push(`<rect class="pr" x="18" y="90" width="44" height="8" rx="2"/><line class="pr2" x1="28" y1="98" x2="28" y2="131"/><line class="pr2" x1="54" y1="98" x2="54" y2="131"/>`);
   if(pr.includes("seat"))props.push(`<rect class="pr" x="78" y="98" width="40" height="6" rx="2"/><line class="pr2" x1="98" y1="104" x2="98" y2="131"/><line class="fl" x1="8" y1="131" x2="192" y2="131"/>`);
+  if(pr.includes("wall"))props.push(`<line class="pr2" x1="140" y1="60" x2="140" y2="131"/>`);
+  if(pr.includes("door"))props.push(`<rect class="pr" x="74" y="0" width="5" height="131"/>`);
   if(pr.includes("towel"))props.push(`<rect class="pr" x="28" y="124" width="26" height="5" rx="2"/>`);
   if(pr.includes("gaze"))props.push(`<line class="gz" x1="112" y1="38" x2="192" y2="30"/>`);
   if(pr.includes("arrow_head"))props.push(`<path class="gz" d="M128 14 l-10 6 M128 14 l-3 9" />`);
@@ -549,6 +564,56 @@ const EX={
     why:"You feel fine when walking and moving. Aerobic exercise lowers headache frequency for many people and helps sleep.",
     evidence:"Aerobic exercise reduced migraine frequency in trials (for example Varkey et al. 2011). Evidence for tension-type headache is smaller but points the same way.",
     progress:"Toward 150 min a week in total.",regress:"15 minutes."},
+  // ----- breathing, posture and shoulder-blade work (v10) -----
+  br_9090:{name:"90/90 breathing with hip lift",cat:"Breathing",pic:"br_9090",video:"90 90 hip lift breathing",dose:{sets:1,reps:5,rest:0},
+    how:["Lie on your back, feet flat on a wall, hips and knees at 90 degrees. Put one hand on your lower ribs.","Press the heels lightly into the wall and lift the tailbone just off the floor: the lower back flattens and the ribs drop down.","Breathe in quietly through the nose for about 4 s and feel the lower ribs widen sideways and into the floor, not the chest rising toward the chin.","Breathe out slowly through the mouth for 6-8 s, letting the ribs sink. Start the next breath without a pause. One rep = one breath; do 5, rest, repeat if time allows."],
+    why:"Combines the two things you asked for: a pelvis held out of anterior tilt and lower-rib breathing with the neck muscles quiet.",
+    evidence:"Weaker evidence. This drill comes from the Postural Restoration Institute. Small studies show short-term changes in rib position and breathing pattern, but no trial shows it reduces neck pain or headache. Kept because it's cheap, safe and lets the app test your breathing theory.",
+    progress:"Raise the arms toward the ceiling and reach forward while you breathe.",regress:"Skip the hip lift, just breathe with feet on the wall.",
+    caution:"Breathe gently. No holding your breath and no forceful blowing out."},
+  croc_breath:{name:"Crocodile breathing",cat:"Breathing",pic:"croc_breath",video:"crocodile breathing exercise",dose:{sets:1,reps:8,rest:0},
+    how:["Lie face down, forehead resting on your stacked hands so the neck is neutral.","Breathe in through the nose and feel your belly press into the floor and your lower back and sides rise.","Breathe out slowly and fully. Shoulders and neck stay soft the whole time."],
+    why:"The floor blocks the belly from moving forward, so you feel the back and sides of the lower ribs expand. A good test of whether your lower ribs move at all.",
+    evidence:"Weaker evidence. A common teaching drill for diaphragmatic breathing; there are no trials of this exact drill for neck pain.",
+    progress:"Longer, slower breaths out (8 s).",regress:"Fewer breaths."},
+  rib_side:{name:"Side-lying rib expansion",cat:"Breathing",pic:"rib_side",video:"side lying lateral rib breathing",dose:{sets:1,reps:5,rest:0,side:true},
+    how:["Lie on your side, head on a pillow so the neck is level, knees bent.","Put your top hand on the side of your lower ribs.","Breathe in through the nose into your hand so the ribs push it outward. Breathe out slowly and let the ribs fall in. Switch sides."],
+    why:"Targets the sideways 'bucket handle' rib movement that your article says is missing.",
+    evidence:"Weaker evidence. Lateral costal breathing is standard in respiratory physiotherapy; evidence for neck pain is indirect.",
+    progress:"Add a slow reach of the top arm overhead as you breathe in.",regress:"Fewer breaths."},
+  qt_rot:{name:"Quadruped upper-back rotation",cat:"Mobility",pic:"qt_rot",video:"quadruped thoracic rotation reach through",dose:{sets:1,reps:6,rest:0,side:true},
+    how:["On hands and knees, sit back a little toward the heels so the lower back stays still.","Thread one arm under the body, then rotate and reach it up toward the ceiling, eyes following the hand.","Breathe out as you open up. The movement comes from the upper back, not the neck."],
+    why:"Mobility for the upper back in rotation, the direction most office workers lose. Sitting back on the heels keeps the lower back out of it.",
+    evidence:"Thoracic mobility work adds small short-term benefits for neck pain in trials, mostly studied as manual therapy. Exercise versions are low risk with limited direct evidence.",
+    progress:"Pause 2 breaths at the top.",regress:"Hand behind the head instead of reaching."},
+  wall_slide:{name:"Wall slide with lift-off",cat:"Shoulder blade",pic:"wall_slide",video:"serratus wall slide with lift off",dose:{sets:2,reps:10,rest:30},
+    how:["Face the wall, forearms on it in a narrow V, a towel or foam roller under them if you have one. Ribs down, chin level.","Push the forearms gently into the wall and slide them up into a Y, letting the shoulder blades rotate up and wrap around the ribs.","At the top, lift the hands 2-3 cm off the wall for 2 s, then slide back down. Shoulders stay away from the ears."],
+    why:"Trains the serratus anterior and lower trapezius, the muscles that rotate the shoulder blades up and hold them flat on the ribs. These are the muscles most programs for rounded shoulders target.",
+    evidence:"Scapular stabilisation training improved rounded-shoulder measures and neck-shoulder pain in several small trials. The link between rounded shoulders and neck pain itself is weak.",
+    progress:"Light band around the wrists.",regress:"Skip the lift-off."},
+  prone_y:{name:"Prone Y raise",cat:"Shoulder blade",pic:"prone_y",video:"prone Y raise lower trap",dose:{sets:2,reps:10,load:null,unit:"kg",rest:45},
+    how:["Lie face down on the floor or an incline bench, forehead on a folded towel so the neck stays long.","Arms overhead in a Y, thumbs up.","Draw the shoulder blades down and lift the arms a few centimetres. Hold 2 s, lower slowly. Breathe out on the lift."],
+    why:"The lower trapezius pulls the shoulder blades down and back, the opposite of the shrugged, forward-shoulder desk position.",
+    evidence:"Shows high lower-trapezius activity in EMG studies and is used in programs that improved rounded-shoulder posture in small trials. No neck-pain trial of its own.",
+    progress:"0.5-1 kg plates or light dumbbells.",regress:"Arms in a T instead of a Y.",
+    caution:"Keep the head down on the towel. Don't lift the chin to look forward."},
+  pushup_plus:{name:"Push-up plus",cat:"Shoulder blade",pic:"pushup_plus",video:"push up plus serratus anterior",dose:{sets:2,reps:12,rest:45},
+    how:["Push-up position, hands under the shoulders (or hands on a bench to make it easier).","Do a normal push-up. At the top, push the floor further away so the upper back rounds slightly and the shoulder blades spread around the ribs.","Lower and repeat. Head in line, breathe out on the push."],
+    why:"The 'plus' is serratus anterior work, which holds the shoulder blades against the ribs and helps the shoulders sit less forward.",
+    evidence:"Among the highest serratus activity of common exercises in EMG studies. Used in trials of scapular training; no direct neck-pain trial.",
+    progress:"Feet raised.",regress:"Hands on a bench, or the 'plus' only from a plank on the knees."},
+  hk_press:{name:"Half-kneeling one-arm press",cat:"Push",pic:"hk_press",video:"half kneeling single arm dumbbell press",dose:{sets:3,reps:8,load:null,unit:"kg",rest:60,side:true},
+    how:["Kneel on one knee, the other foot in front. Hold a dumbbell at the shoulder on the side of the down knee.","Squeeze the glute of the down leg and keep the ribs down: don't arch the lower back.","Press up, letting the shoulder blade rotate up, and breathe out. Lower slowly."],
+    why:"Overhead pressing with the pelvis and ribs held neutral. It trains the shoulder blade's upward rotation and the anterior core against the arching you associate with your pelvic tilt.",
+    evidence:"General strength. The half-kneeling position is a coaching choice to keep the pelvis neutral; there is no specific neck-pain evidence.",
+    progress:"+1-2 kg when all sets hit 10.",regress:"Lighter, or a landmine press.",
+    caution:"Breathe out on each press. If pressing overhead brings on triceps pain, lower the angle or swap for a landmine press."},
+  ccf_breath:{name:"Chin nod with breathing",cat:"Neck & shoulder",pic:"ccf",video:"craniocervical flexion exercise chin nod",dose:{sets:1,reps:6,hold:10,rest:0},
+    how:["Lie on your back, knees bent, thin towel under the head, one hand on your lower ribs.","Make the small 'yes' nod and hold it.","During the 10 s hold, take one slow breath into the lower ribs. The side neck muscles must stay soft while you breathe."],
+    why:"Joins the deep neck flexor work to the breathing pattern, so the neck stays quiet when you breathe in. If the side neck muscles jump on the in-breath, that supports your theory that they help with breathing.",
+    evidence:"Craniocervical flexion training: Jull et al. 2002 (cervicogenic headache) and Falla et al. 2007 (better upright sitting posture during computer work). Adding the breath is a weaker-evidence coaching step.",
+    progress:"Do it sitting tall.",regress:"Plain chin nod, no breath focus.",
+    caution:"A small nod, not bending the neck forward. Stop if it brings on a pulsing sound."},
   // ----- office -----
   shrug_drop:{name:"Shrug and drop",cat:"Office",pic:"shrug_drop",video:"shoulder shrug release exercise desk",dose:{sets:1,reps:10,rest:0},
     how:["Sit or stand tall, arms hanging.","Pull the shoulders up to the ears, hold 2 s.","Let them drop completely and breathe out. Feel the difference between tense and relaxed."],
@@ -582,6 +647,25 @@ const EX={
     how:["Sit or lie, shoulders and jaw loose, tongue resting.","Breathe in through the nose for 4 s, out for 6 s.","Each breath out, let the shoulders drop a little more."],
     why:"Helps the shoulder muscles let go when tension starts.",
     evidence:"Relaxation training and EMG biofeedback have trial evidence for reducing tension-type headache frequency (moderate certainty).",progress:"Use it at the first sign of tension.",regress:"1 minute."},
+  breath_desk:{name:"Desk breathing reset",cat:"Office",pic:"breath_desk",video:"seated lateral rib breathing",dose:{sets:1,reps:5,rest:0},
+    how:["Sit back in the chair, feet flat, hands on the sides of the lower ribs, thumbs toward the back.","Breathe in through the nose into your hands so the lower ribs widen. The shoulders and the front of the neck stay still.","Breathe out slowly for longer than you breathed in (about 4 in, 6 out). 5 breaths."],
+    why:"A one-minute check and reset of the breathing pattern your theory is about, at the place your tension comes on.",
+    evidence:"Weaker evidence for breathing pattern itself. Slow breathing and relaxation have moderate evidence for tension-type headache.",
+    progress:"Pair it with every walk break.",regress:"3 breaths."},
+  wall_slide_off:{name:"Wall slide (office)",cat:"Office",pic:"wall_slide",video:"wall slide exercise",dose:{sets:1,reps:8,rest:0},
+    how:["Forearms on a wall in a narrow V, ribs down.","Slide them up into a Y, shoulder blades wrapping around the ribs, shoulders away from the ears.","Slide down slowly."],
+    why:"Switches on the lower trapezius and serratus after sitting.",evidence:"See wall slide with lift-off.",progress:"Add the lift-off.",regress:"Smaller range."},
+  pec_door:{name:"Doorway chest stretch",cat:"Office",pic:"pec_door",video:"doorway pec stretch",dose:{sets:1,reps:2,hold:30,rest:0},
+    how:["Forearm on a door frame, elbow a little below shoulder height.","Step through with the same-side leg until you feel a stretch across the chest. Keep the ribs down and the chin level.","Breathe slowly, then switch sides."],
+    why:"Opens the front of the shoulder after long keyboard work.",
+    evidence:"Weaker evidence. Pec stretching changes rounded-shoulder measures little on its own; it works best alongside the shoulder-blade strength work.",
+    progress:"Hold 45 s.",regress:"Lower elbow, gentler stretch.",
+    caution:"If it brings tingling into the arm, lower the elbow or skip it."},
+  hf_stand:{name:"Standing hip flexor stretch",cat:"Office",pic:"hf_stand",video:"standing hip flexor stretch posterior pelvic tilt",dose:{sets:1,reps:2,hold:30,rest:0,side:true},
+    how:["Split stance, back heel up.","Tuck the tailbone under and squeeze the back-leg glute. Ribs down.","Shift forward slightly until the front of the back hip stretches. Breathe slowly, switch sides."],
+    why:"Undoes a little of the hip flexion from sitting, for the pelvic tilt you're working on.",
+    evidence:"Weaker evidence: stretching changes standing pelvic tilt little or not at all. Cheap to keep in the breaks.",
+    progress:"Same-side arm overhead.",regress:"Shorter hold."},
   // legacy ids kept so older logs still show names
   hamstring:{name:"Hamstring stretch, lying with a strap",cat:"Stretch",pic:"hamstring",video:"lying hamstring stretch with strap",dose:{sets:2,reps:1,hold:30,side:true},
     how:["Lie on your back, a strap around one foot.","Raise the straight leg until you feel a stretch. Head stays on the floor.","Hold and breathe, then switch legs."],
@@ -591,32 +675,39 @@ const EX={
 const SESSION_IDS=["1","2","3","4"];
 const BLOCKS={"1":"Session 1","2":"Session 2","3":"Session 3","4":"Session 4",cardio:"Cardio",office:"Office",strength:"Strength (old plan)",daily:"Daily (old plan)"};
 const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
+const PLAN_DESIGN="breath-posture-1";  // bump to rebuild saved plans from defaultPlan (loads kept)
+const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
 function defaultPlan(){
-  return {format:2,version:1,created:today(),phase:"Foundation",
+  return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Foundation",
     phaseNote:"Weeks 1-2: learn the movements. Pick weights you could lift 15 times and stop each set at RPE 6-7. Then the plan moves to Build: add load when all sets are easy.",
     sessions:[
-      {id:"1",title:"Lower body + neck and shoulder",focus:"Squat and hinge for the legs, then the shoulder-neck block (shrugs, raises) and chin nods.",
-        items:[it_("goblet_squat"),it_("rdl"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("ccf")]},
-      {id:"2",title:"Upper body + upper back",focus:"Row and push, rear shoulders, neck isometrics and upper-back rotation.",
-        items:[it_("row"),it_("pushup"),it_("rev_fly"),it_("face_pull"),it_("neck_iso"),it_("open_book")]},
-      {id:"3",title:"Hips + neck and shoulder",focus:"Glutes and trunk for the pelvis, then the shoulder-neck block again.",
-        items:[it_("hip_thrust"),it_("split_squat"),it_("shrug"),it_("lat_raise"),it_("side_plank"),it_("hip_flexor")]},
-      {id:"4",title:"Upper body + neck",focus:"Vertical pull and press, rows, rear shoulders and the neck.",
-        items:[it_("pulldown"),it_("db_press"),it_("row"),it_("rev_fly"),it_("neck_iso"),it_("ccf")]}],
-    office:{warmup:[it_("shrug_drop"),it_("pull_apart"),it_("ccf_sit"),it_("t_rot")],
-      breaks:[it_("walk"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
+      {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Warm-up: rib breathing with the pelvis tucked, upper-back rotation, wall slides. Then squat and hinge, the shrug and raise block from the office-worker trial, the anterior core, and chin nods with breathing.",
+        items:[W_("br_9090"),W_("qt_rot"),W_("wall_slide"),it_("goblet_squat"),it_("rdl"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("ccf_breath")]},
+      {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Warm-up: crocodile breathing, open book, band pull-aparts. Then row and press, rear shoulders, lower trapezius and serratus for rounded shoulders, and neck isometrics.",
+        items:[W_("croc_breath"),W_("open_book"),W_("pull_apart"),it_("row"),it_("db_press"),it_("rev_fly"),it_("prone_y"),it_("pushup_plus"),it_("neck_iso")]},
+      {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Warm-up: rib breathing, hip flexor stretch, upper-back rotation. Then glutes and single-leg work for the pelvis, the shrug and raise block again, anterior core (dead bug, side plank) and chin nods.",
+        items:[W_("br_9090"),W_("hip_flexor"),W_("qt_rot"),it_("hip_thrust"),it_("split_squat"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("side_plank"),it_("ccf")]},
+      {id:"4",title:"Upper body (vertical) + posture",focus:"Warm-up: side-lying rib breathing, open book, wall slides. Then pulldown and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
+        items:[W_("rib_side"),W_("open_book"),W_("wall_slide"),it_("pulldown"),it_("hk_press"),it_("row"),it_("rev_fly"),it_("prone_y"),it_("neck_iso"),it_("ccf_breath")]}],
+    office:{warmup:[it_("breath_desk"),it_("shrug_drop"),it_("pull_apart",{sets:1}),it_("ccf_sit"),it_("t_rot")],
+      breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
-    log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) and an office routine."}]};
+    log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) with breathing, posture and shoulder-blade work in every warm-up, plus an office routine."}]};
 }
-// Turn an older plan into the session plan, keeping the weights you had set.
+// Turn an older plan into the current one, keeping weights, version history and phase.
 function migratePlan(old){
   const P=defaultPlan();
-  const loads={};for(const i of old?.items||[])if(i.load!=null)loads[i.exId]={load:i.load,unit:i.unit};
+  const loads={};
+  const take=i=>{if(i&&i.load!=null&&!loads[i.exId])loads[i.exId]={load:i.load,unit:i.unit}};
+  (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
-  P.log=[...(old?.log||[]),{date:today(),text:"Switched to Sessions 1-4 (max 45 min each) plus an office routine, built around the Andersen neck-shoulder program. Weights carried over."}];
+  if(old?.format===2){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;
+    P.log=[...(old.log||[]),{date:today(),text:"Rebuilt Sessions 1-4 around breathing mechanics, forward head posture, rounded shoulders and pelvic tilt: a breathing and mobility warm-up in every session, lower trapezius and serratus work, a half-kneeling press, chin nods with breathing, and breathing and stretch options in the office breaks. Weights carried over."}]}
+  else P.log=[...(old?.log||[]),{date:today(),text:"Switched to Sessions 1-4 (max 45 min each) plus an office routine, built around the Andersen neck-shoulder program. Weights carried over."}];
   return P;
 }
+const needsMigrate=P=>P&&(P.format!==2||P.design!==PLAN_DESIGN);
 function doseText(it){
   const parts=[];const sd=it.side?"/side":"";
   if(it.sets&&it.sets>1)parts.push(it.sets+"×"+(it.reps||1)+(it.hold?"":sd));else if(it.reps&&it.reps>1)parts.push(it.reps+" reps"+(it.hold?"":sd));
@@ -630,7 +721,7 @@ function exMinutes(it){
   const work=(it.hold?it.hold*reps:Math.max(25,reps*3.5))*side;
   return (sets*work+(sets-1)*(it.rest??60)+45)/60;
 }
-function sessionMinutes(s){return Math.round(5+(s.items||[]).reduce((t,i)=>t+exMinutes(i),0))}
+function sessionMinutes(s){const it=s.items||[];return Math.round((it.some(i=>i.warm)?1:5)+it.reduce((t,i)=>t+exMinutes(i),0))}
 
 /* ---------- questionnaires ---------- */
 const RED_FLAGS=[
@@ -647,6 +738,15 @@ const RED_FLAGS=[
   ["hearing","Sudden hearing loss in one ear"],
   ["systemic","Unexplained weight loss, a history of cancer, or a weakened immune system"],
   ["age","Headaches that started for the first time after age 50"]
+];
+const BREATH_Q=[
+  {id:"br_hand",label:"Hand test: lie on your back, one hand on your chest and one on your belly, and breathe normally for a minute. Which hand moves most?",hint:"Mostly the chest hand fits upper-chest breathing, which your theory predicts. Both moving, belly first, is the usual relaxed pattern.",type:"single",options:[["chest","Chest hand"],["both","Both about the same"],["belly","Belly hand"]]},
+  {id:"br_ribs",label:"Rib test: sit, hands around the sides of your lower ribs. On a normal breath in, do the ribs push your hands outward?",type:"single",options:[["clear","Yes, clearly"],["little","A little"],["no","Hardly at all"]]},
+  {id:"br_neck",label:"Neck test: fingertips on the sides of your neck just above the collarbones. On a quiet breath in, do the muscles there tighten?",hint:"Be careful reading this one: the scalenes work a little on every breath in healthy people too. Clear tightening of the big diagonal muscle (SCM) on quiet breaths is the less normal finding.",type:"single",options:[["clear","Clearly, on every breath"],["little","A little"],["no","No"]]},
+  {id:"br_rate",label:"Breaths per minute at rest: sit quietly, then count your breaths for 60 seconds.",hint:"Count once you've stopped paying attention to it. 12-20 is the usual range at rest; fit people are often lower.",type:"number",unit:"/min",min:3,max:40},
+  {id:"br_sigh",label:"How often do you sigh or yawn when you're not tired?",type:"single",options:[["often","Many times a day"],["sometimes","Sometimes"],["rarely","Rarely"]]},
+  {id:"br_hunger",label:"Do you get the feeling you can't take a satisfying deep breath?",type:"single",options:[["often","Often"],["sometimes","Sometimes"],["never","Never"]]},
+  {id:"br_mouth",label:"Do you breathe through your mouth at rest, or wake up with a dry mouth?",type:"single",options:[["often","Often"],["sometimes","Sometimes"],["no","No"]]}
 ];
 const INTAKE=[
  {title:"Your headaches",qs:[
@@ -727,6 +827,7 @@ const INTAKE=[
   {id:"mood",label:"In the last 2 weeks, how often have you felt down, or had little interest in things?",type:"single",options:[["0","Not at all"],["1","Several days"],["2","More than half the days"],["3","Nearly every day"]]},
   {id:"family",label:"Family history",type:"multi",options:[["migraine","Migraine in the family"],["neck","Neck or back problems"],["none","None I know of"]]}
  ]},
+ {title:"Breathing",note:"A short screen to test your breathing theory. Breathe normally, don't try to breathe \"well\". No breath-hold tests: with your MRI finding they aren't worth it.",qs:BREATH_Q},
  {title:"Home tests",note:"Five short tests. Stop any test that brings on a pulsing sound, arm pain, dizziness or a headache, and note that as the result. Skip any you can't do.",qs:[
   {id:"t_rot",label:"Rotation: sit tall, turn your head as far as you comfortably can each way. Compared with the other side, one side is…",hint:"Normal is about chin over shoulder. Neck-driven headaches often come with one clearly stiffer side.",type:"single",options:[["same","About the same"],["right_less","Right is stiffer"],["left_less","Left is stiffer"],["both","Both stiff"]]},
   {id:"t_press",label:"Press: press firmly for 10 s on the muscles just below the skull, each side. Does it bring on your usual headache?",hint:"Reproducing the familiar headache by pressing the upper neck points toward a neck contribution.",type:"single",options:[["yes_r","Yes, right side"],["yes_l","Yes, left side"],["yes_both","Yes, both"],["tender","Tender but not my headache"],["no","No"]]},
@@ -765,6 +866,9 @@ const WEEKLY_Q=[
   {id:"ha_days",label:"Headache days in the last 7 days",type:"number",unit:"days",min:0,max:7},
   {id:"sessions",label:"Sessions done this week (of 4)",type:"number",unit:"sessions",min:0,max:7},
   {id:"office",label:"Office routine",type:"single",options:[["most","Most workdays"],["some","Some days"],["rarely","Rarely"]]},
+  {id:"breath_hand",label:"Breathing: lying on your back, hands on chest and belly, normal breaths. Which moves most?",type:"single",options:[["chest","Chest"],["both","Both"],["belly","Belly / lower ribs"]]},
+  {id:"air_hunger",label:"Days this week with air hunger or lots of sighing",type:"number",unit:"days",min:0,max:7},
+  {id:"breath_rate",label:"Optional: breaths per minute, sitting quietly",type:"number",unit:"/min",min:3,max:40},
   {id:"week_note",label:"Anything that made it better or worse? (optional)",type:"text"}
 ];
 // Causes the user has ruled out; prompts and rules leave them alone.
@@ -800,7 +904,7 @@ function readForm(root){
 function cautions(a){
   a=a||{};const has=(k,v)=>Array.isArray(a[k])?a[k].includes(v):a[k]===v;const out=[];
   if(has("mri","tonsils"))out.push({k:"chiari",title:"Low-lying cerebellar tonsils on MRI",
-    rules:["No forced or pulled neck-flexion stretches (hands behind the head pulling the chin to the chest). That is the stretch that made sounds pulse.","Breathe out during the hard part of every rep. No long breath-holds or max-effort bracing; keep heavy squats, deadlifts and presses at RPE 8 or below and skip 1-rep maxes.","No inversions, headstands or Jefferson curls.","Stop the session if coughing, straining or a lift brings on a headache at the back of the head, and log it."],
+    rules:["No forced or pulled neck-flexion stretches (hands behind the head pulling the chin to the chest). That is the stretch that made sounds pulse.","Breathe out during the hard part of every rep. No long breath-holds or max-effort bracing; keep heavy squats, deadlifts and presses at RPE 8 or below and skip 1-rep maxes.","No inversions, headstands or Jefferson curls.","Stop the session if coughing, straining or a lift brings on a headache at the back of the head, and log it.","Breathing drills stay gentle: no breath-holds, no forceful blowing against resistance."],
     doctor:"Ask what the MRI measured (how many mm the tonsils sit low) and whether your symptoms fit it: pulsing sounds when bending the head forward, blocked ears"+(a.valsalva_ha&&a.valsalva_ha!=="never"?", headaches on coughing or straining":"")+". Mild tonsillar descent is often an incidental finding with no effect, but whether it matters for you is a neurologist's or neurosurgeon's call, not this app's."});
   const armAny=(Array.isArray(a.arm_where)&&a.arm_where.some(x=>x!=="none"))||(a.arm_side&&a.arm_side!=="none");
   if(armAny)out.push({k:"arm",title:"Arm pain"+(has("arm_where","triceps")?" into the triceps":""),
@@ -1004,6 +1108,9 @@ function nextSession(){
 }
 function sessionsThisWeek(){const ws=weekStart(today());return S.workouts.filter(w=>SESSION_IDS.includes(w.block)&&weekStart(w.date)===ws)}
 function lastCheckin(){return [...S.checkins].sort((a,b)=>a.date<b.date?-1:1).pop()}
+// Warm-up items first under their own label, then the main work.
+function warmMain(items,fn){const w=items.filter(i=>i.warm),m=items.filter(i=>!i.warm);
+  return w.length?`<span class="label">Warm-up · breathing and posture, ≈ ${Math.round(w.reduce((t,i)=>t+exMinutes(i),0))} min</span>${fn(w)}<span class="label">Main work</span>${fn(m)}`:fn(m)}
 function exChip(it){const ex=EX[it.exId];if(!ex)return "";return `<button class="exchip" data-exinfo="${it.exId}" aria-label="Show ${esc(ex.name)}">${figSVG(ex.pic)}<span>${esc(ex.name)}</span><span class="dose">${esc(doseText(it))}</span></button>`}
 function viewToday(app){
   const t=today();const dl=S.daily.find(d=>d.id==="d"+t);const logged=dl&&(dl.neck!=null||dl.ha!=null);
@@ -1022,13 +1129,14 @@ function viewToday(app){
   ${Store.mode!=="cloud"&&!(typeof GH!=="undefined"&&GH.on())?`<div class="notice warn"><b>${window.NECKLAB_STANDALONE?"Data is saved on this device only.":"Saving only in this browser."}</b><span class="small">${window.NECKLAB_STANDALONE?"Use Export and Import on the Insights tab to move data between devices or into the Claude version.":"Open Neck Lab inside Claude while signed in to keep your data in your account and see it on both phone and computer."}</span></div>`:""}
   ${rf?`<div class="notice bad"><b>You reported warning signs.</b><span class="small">Please get these checked by a doctor before or alongside the plan. <a href="#intake" id="rfEdit">Review answers</a></span></div>`:""}
   ${!S.profile?.intakeDone?`<div class="notice acc"><b>Finish the intake questions</b><span class="small">The plan and analysis are generic until you do.</span><div><button class="btn sm primary" id="doIntake">Start intake</button></div></div>`:""}
+  ${S.profile?.intakeDone&&!S.profile?.intake?.br_hand?`<div class="notice acc"><b>New: 2-minute breathing screen</b><span class="small">A baseline for your breathing theory. The weekly check-in repeats the key parts so the app can see whether your breathing changes, and whether that tracks your neck and headaches.</span><div><button class="btn sm primary" id="doBreath">Do the breathing screen</button></div></div>`:""}
   <div class="grid2">
     <div class="stat"><span class="label">Desk tension, 7 d avg</span><span class="big">${r1(desk7)}</span><span class="small muted">Worst at the computer, 0-10</span></div>
     <div class="stat"><span class="label">Neck tension, 7 d avg</span><span class="big">${r1(neck7)}</span><span class="small muted">${neckPrev!=null&&neck7!=null?(neck7<neckPrev?"Down from ":neck7>neckPrev?"Up from ":"Same as ")+r1(neckPrev)+" the week before":last7.length+" of 7 days logged"}</span></div>
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">Workdays</span></div>
-    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about 3 min</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
+    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about 4 min</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
     ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.breaks} break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
     <div class="row between"><span><b>Breaks</b> <span class="small muted">every 30-45 min, 2-3 min</span></span><span class="row" style="gap:6px"><span class="num">${off.office_breaks||0}</span><button class="btn sm" id="offB">+1 break</button></span></div>
@@ -1036,7 +1144,7 @@ function viewToday(app){
   </div>
   <div class="card"><div class="row between"><h2>Next up: Session ${esc(nx)}</h2><span class="pill">≈ ${ses?sessionMinutes(ses):"–"} min</span></div>
     <p class="small muted">${esc(ses?.title||"")}. ${esc(ses?.focus||"")}</p>
-    <div class="exgrid">${(ses?.items||[]).map(exChip).join("")}</div>
+    ${warmMain(ses?.items||[],l=>`<div class="exgrid">${l.map(exChip).join("")}</div>`)}
     <div class="row">${doneToday.length?`<span class="pill good">Session ${doneToday.join(", ")} done today</span>`:""}<button class="btn primary" data-start="${esc(nx)}">Start Session ${esc(nx)}</button><a class="btn sm ghost" href="#plan">All sessions</a></div>
     <p class="small muted">Aim for 4 a week, in order, with a rest or cardio day after two sessions in a row.</p>
     ${hints.length?`<div class="notice acc"><b>Progression</b>${hints.map(h=>`<span class="small">${esc(h)}</span>`).join("")}</div>`:""}
@@ -1049,6 +1157,7 @@ function viewToday(app){
   <div class="card flat"><h3>Posture and desk</h3><p class="small muted">${S.monitor?.length?"":"Record a work session with the desk monitor: phone on a shelf or stack of books to your side, at desk height, 1.5-2 m away, time-lapse on. "}${S.posture.length?`Last photo ${fmtD([...S.posture].sort((a,b)=>b.ts-a.ts)[0].date)}. Retake every 2-4 weeks.`:"Take your baseline standing photos."}</p><div><a class="btn sm" href="#posture">Go to Posture</a></div></div>
   ${DISCLAIMER}`;
   $("#editDaily").onclick=()=>openDaily(t);
+  $("#doBreath")&&($("#doBreath").onclick=()=>openBreath());
   $("#doIntake")&&($("#doIntake").onclick=()=>{intakeStep=0;go("intake")});
   $("#rfEdit")&&($("#rfEdit").onclick=e=>{e.preventDefault();intakeStep=0;go("intake")});
   $("#doCheck")&&($("#doCheck").onclick=openCheckin);
@@ -1092,6 +1201,27 @@ function openDaily(date){
   $("#dlDate").onchange=e=>openDaily(e.target.value||today());
   $("#cancel").onclick=()=>render();
   $("#saveD").onclick=async()=>{const d={...ex,...readForm($("#dlForm"))};d.date=$("#dlDate").value||date;d.id="d"+d.date;await save("daily",d);toast("Saved");render()};
+}
+
+/* breathing screen (also an intake section) */
+function openBreath(){
+  const app=$("#app");const cur=S.profile?.intake||{};
+  app.innerHTML=`<h1>Breathing screen</h1><p class="muted small">About 2 minutes. Breathe normally; there are no right answers.</p>
+  <div class="card" id="brForm">${BREATH_Q.map(q=>field(q,cur[q.id],"br")).join("")}</div>
+  <div class="row between"><button class="btn ghost" id="cancel">Cancel</button><button class="btn primary" id="saveBr">Save</button></div>`;
+  window.scrollTo(0,0);
+  $("#cancel").onclick=()=>render();
+  $("#saveBr").onclick=async()=>{const a=readForm($("#brForm"));if(!a.br_hand){toast("Do the hand test first");return}
+    S.profile=S.profile||{};S.profile.intake={...(S.profile.intake||{}),...a};S.profile.breathBase={date:today(),...a};await saveDoc("profile",S.profile);toast("Saved");render()};
+}
+function breathCard(){
+  const base=S.profile?.breathBase||(S.profile?.intake?.br_hand?{date:S.plan?.created||today(),...S.profile.intake}:null);
+  const pts=[...(base?[{date:base.date,hand:base.br_hand,rate:base.br_rate,hunger:null}]:[]),...[...S.checkins].filter(c=>c.breath_hand||c.breath_rate!=null).sort((a,b)=>a.date<b.date?-1:1).map(c=>({date:c.date,hand:c.breath_hand,rate:c.breath_rate,hunger:c.air_hunger}))];
+  const rate=pts.filter(p=>p.rate!=null&&p.rate!=="").map(p=>({d:p.date,v:+p.rate}));
+  const lab={chest:"Chest",both:"Both",belly:"Belly / ribs"};
+  return `<div class="card"><div class="row between"><h2>Breathing</h2><button class="btn sm" id="brRedo">${base?"Redo screen":"Do the screen"}</button></div>
+   <p class="small muted">Tests your theory that upper-chest breathing drives the neck tension. If the hand test shifts toward the belly over the weeks but desk tension and headache days don't move, breathing probably isn't the main driver. If both improve together, it supports the theory (though it can't prove it).</p>
+   ${pts.length?`<div class="tw"><table class="t"><tr><th>Date</th><th>Moves most</th><th>Breaths/min</th><th>Air hunger days</th></tr>${pts.map(p=>`<tr><td>${esc(fmtD(p.date))}</td><td>${esc(lab[p.hand]||"–")}</td><td class="num">${p.rate??"–"}</td><td class="num">${p.hunger??"–"}</td></tr>`).join("")}</table></div>${rate.length>1?lineChart(rate,"Breaths per minute at rest","/min"):""}`:`<p class="small muted">No breathing data yet.</p>`}</div>`;
 }
 
 /* weekly check-in */
@@ -1142,10 +1272,10 @@ function viewLog(app){
   const block=logBlock||nextSession();
   const items=planItems(block);const ses=sessionById(block);
   app.innerHTML=`<div class="stack"><h1>Log training</h1><div class="chips" id="blk">${[...SESSION_IDS,"cardio"].map(k=>`<label class="chip"><input type="radio" name="blk" value="${k}" ${k===block?"checked":""}><span>${esc(BLOCKS[k])}</span></label>`).join("")}</div>
-   ${ses?`<p class="small muted">${esc(ses.title)} · ≈ ${sessionMinutes(ses)} min. Warm up 5 min first: easy bike or rower, then one light set of the first exercise. Tap a name for the picture and video.</p>`:""}</div>
+   ${ses?`<p class="small muted">${esc(ses.title)} · ≈ ${sessionMinutes(ses)} min. ${items.some(i=>i.warm)?"Start with the warm-up below (breathing and posture drills), then do one light set of the first lift.":"Warm up 5 min first: easy bike or rower, then one light set of the first exercise."} Tap a name for the picture and video.</p>`:""}</div>
   <div class="card"><div class="row" style="gap:16px"><label class="stack" style="flex:1;min-width:130px"><span class="label">Date</span><input type="date" id="wDate" value="${today()}" max="${today()}"></label>
   <label class="stack" style="flex:1;min-width:130px"><span class="label">Neck symptoms before (0-10)</span><input type="number" id="symB" min="0" max="10" inputmode="numeric"></label></div></div>
-  <div class="card" id="exList">${items.length?items.map(it=>exLogger(it)).join(""):`<p class="muted">No exercises here. Add some on the Plan tab.</p>`}</div>
+  <div class="card" id="exList">${items.length?warmMain(items,l=>l.map(it=>exLogger(it)).join("")):`<p class="muted">No exercises here. Add some on the Plan tab.</p>`}</div>
   <div class="card"><label class="stack"><span class="label">Neck symptoms after (0-10)</span><input type="number" id="symA" min="0" max="10" inputmode="numeric"></label>
   <label class="stack"><span class="label">Notes</span><textarea id="wNote" placeholder="How did it feel? Anything provoke symptoms?"></textarea></label>
   <div class="row between"><span class="small muted">Just tick what you did; it saves the planned sets and your last weights. Open "Log sets" only if you want to record something different.</span><button class="btn primary" id="saveW">Save session</button></div></div>
@@ -1160,7 +1290,7 @@ function viewLog(app){
       if(mins)entries.push({exId:el.dataset.ex,sets:[{r:mins}],done:true});
       else if(sets.length)entries.push({exId:el.dataset.ex,sets,done:true});
       else if(done){const it=items.find(i=>i.exId===el.dataset.ex)||{};const last=lastSetsFor(el.dataset.ex);
-        const ps=EX[el.dataset.ex]?.cat&&["Cardio","Office","Stretch","Mobility"].includes(EX[el.dataset.ex].cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(last?.[i]?.w||it.load||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
+        const ps=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(EX[el.dataset.ex]?.cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(last?.[i]?.w||it.load||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
         entries.push({exId:el.dataset.ex,sets:ps,done:true,planned:true})}}
     if(!entries.length){toast("Tick at least one exercise");return}
     const sb=$("#symB").value,sa=$("#symA").value;
@@ -1177,7 +1307,7 @@ function setRow(exId,n,v,mode){
 }
 function exLogger(it){
   const ex=EX[it.exId];if(!ex)return "";
-  const mode=ex.cat==="Cardio"||ex.cat==="Office"||ex.cat==="Stretch"||ex.cat==="Mobility"?"check":it.hold?"hold":(it.unit?"load":"reps");
+  const mode=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(ex.cat)?"check":it.hold?"hold":(it.unit?"load":"reps");
   const last=lastSetsFor(it.exId);
   const n=it.sets||1;
   const rows=Array.from({length:n},(_,i)=>setRow(it.exId,i+1,{w:last?.[i]?.w||it.load||"",r:"",h:""},mode)).join("");
@@ -1211,16 +1341,22 @@ function viewPlan(app){
   const P=S.plan;
   const lastRev=[...S.reviews].sort((a,b)=>b.ts-a.ts)[0];
   const groups=[...P.sessions.map(s=>({sid:s.id,title:"Session "+s.id,sub:s.title+" · ≈ "+sessionMinutes(s)+" min",note:s.focus,items:s.items,over:sessionMinutes(s)>45})),
-    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about 3 min",items:P.office.warmup},
+    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about 4 min",items:P.office.warmup},
     {sid:"office_breaks",title:"Office breaks",sub:"Every 30-45 min, pick 1-2",items:P.office.breaks},
     ...(P.cardio?[{sid:"cardio",title:"Cardio",sub:"Optional, on other days",items:[P.cardio]}]:[])];
   app.innerHTML=`<div class="stack"><span class="label">Version ${P.version} · ${esc(P.phase)}</span><h1>Your plan</h1><p class="muted">${esc(P.phaseNote||"")}</p></div>
-  <div class="card flat"><p class="small">Four sessions a week, each 45 minutes or less, covering the whole body. Every session has the neck and shoulder exercises that worked in office workers with neck pain (shrugs, rows, reverse flys, raises). The hip and trunk work is there for the pelvic tilt you asked about, kept honest about what it can do. Tap any exercise for a picture and a video.</p></div>
+  <div class="card flat"><p class="small">Four sessions a week, each 45 minutes or less, together covering the whole body. Every session opens with a short breathing and posture warm-up, and the office routine repeats the same themes at the desk. The four focuses are lower-rib breathing, forward head posture (deep neck flexors and upper-back mobility), rounded shoulders (lower trapezius and serratus) and pelvic tilt (glutes and anterior core). The core of each session is still the neck and shoulder work that cut neck pain in office workers (shrugs, rows, reverse flys, raises). Tap any exercise for a picture and a video.</p>
+   <details><summary class="small" style="cursor:pointer"><b>How strong is the evidence for each focus?</b></summary><ul class="small">
+   <li><b>Neck and shoulder strength:</b> strongest. Randomised trials in office workers with neck pain.</li>
+   <li><b>Deep neck flexors (chin nods):</b> moderate. Trials in neck pain and neck-related headache; also improved upright sitting at the computer.</li>
+   <li><b>Forward head posture and rounded shoulders:</b> exercise can improve these measures a little, but how much they cause neck pain is unclear. ${(()=>{const c=S.posture.filter(p=>p.view==="side_stand"&&p.metrics?.cva!=null).sort((a,b)=>a.date<b.date?-1:1).pop();return c?`Your last standing photo measured ${Math.round(c.metrics.cva)}°; forward head posture is usually defined as under about 48-50°, ${c.metrics.cva<50?"so you are in that range.":"so standing, you are not in it."}`:"Take standing side photos to see where you are; forward head posture is usually defined as under about 48-50°."})()} Your desk posture may be a different story, which the Desk monitor can show.</li>
+   <li><b>Breathing mechanics:</b> weaker. People with chronic neck pain do have weaker breathing muscles and more upper-chest breathing on average, but whether retraining breathing reduces neck pain rests on small, low-quality trials. The breathing screen in your check-ins lets the app test it on you.</li>
+   <li><b>Pelvic tilt:</b> weakest link to neck pain. Training changes it only a few degrees, and your measured tilt was in the normal range. It's still good hip and trunk strength.</li></ul></details></div>
   <div class="card"><div class="row between"><h2>Review and adapt</h2><span class="pill acc">Claude</span></div>
    <p class="small muted">Claude reads your logs, check-ins, sessions, posture numbers and desk recordings, updates which causes look more or less likely, and proposes changes. Sessions stay under 45 minutes. You decide what to apply. Best after each weekly check-in.</p>
    <div class="row"><button class="btn primary" id="runRev">${reviewAfterCheckin?"Review this week":"Run a review"}</button><span class="small muted">${lastRev?"Last review "+fmtD(lastRev.date):""}</span></div><div id="revOut">${lastRev&&!lastRev.applied?reviewHtml(lastRev):""}</div></div>
   ${groups.map(g=>`<div class="card"><div class="row between"><h2>${esc(g.title)}</h2>${g.over?`<span class="pill warn">Over 45 min</span>`:""}</div><span class="small muted">${esc(g.sub)}</span>${g.note?`<p class="small">${esc(g.note)}</p>`:""}
-   ${g.items.map(it=>planEx(it,g.sid)).join("")||`<p class="small muted">Nothing here.</p>`}
+   ${g.items.length?warmMain(g.items,l=>l.map(it=>planEx(it,g.sid)).join("")):`<p class="small muted">Nothing here.</p>`}
    <div class="row" style="flex-wrap:nowrap"><select data-addsel="${g.sid}" aria-label="Add an exercise to ${esc(g.title)}"><option value="">Add an exercise…</option>${Object.entries(EX).filter(([k])=>k!=="microbreak"&&!g.items.some(i=>i.exId===k)).map(([k,e])=>`<option value="${k}">${esc(e.cat+": "+e.name)}</option>`).join("")}</select><button class="btn sm" data-addbtn="${g.sid}">Add</button></div></div>`).join("")}
   <div class="card"><h2>Change history</h2><div class="list">${[...(P.log||[])].reverse().slice(0,12).map(l=>`<div class="small"><span class="num muted">${esc(fmtD(l.date))}</span> ${esc(l.text)}</div>`).join("")}</div></div>
   ${cautionsHtml(true)}
@@ -1291,7 +1427,7 @@ ${EVIDENCE_BRIEF}
 
 The user has ruled these out, do not raise them as causes: ${JSON.stringify(RULED_OUT)}
 Never propose changes that break the user's safety rules (safetyRules). Never propose pulled or loaded neck flexion stretches, inversions or max-effort breath-holding lifts.
-Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data, about 5 min warm-up plus sets and rest), together covering the full body; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
+Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose four main focuses to weave through warm-ups, sessions and office breaks: lower-rib/diaphragm breathing, forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). Keep those themes present, but judge them by his data: the weekly check-in has a breathing screen (breath_hand: chest/mixed/ribs, breath_rate per minute, air_hunger days) to show whether breathing changes and whether that tracks symptoms. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
 Progression: add load or reps when sessions are completed at RPE <=7 without symptom flare (>2 point rise lasting into next day); hold or regress after flares; change one thing at a time so effects can be attributed. Change or swap exercises only when 3-4 weeks of data show no progress, or for a clear scientific reason, and say which. Move from "Foundation" to "Build" after ~2 weeks of consistent training without flares, and to "Progress" after ~8 weeks.
 
 Exercise library ids you may use (only these): ${JSON.stringify(Object.fromEntries(Object.entries(EX).filter(([k])=>k!=="microbreak").map(([k,e])=>[k,{name:e.name,cat:e.cat,default:e.dose}])))}
@@ -1989,6 +2125,7 @@ function viewInsights(app){
   <div class="card"><h2>Headache days per week</h2>${barChart(wk,"ha",7,"Headache days per week")}<p class="small muted">Out of the days you logged that week.</p></div>
   <div class="card"><h2>Average neck tension per week</h2>${barChart(wk,"neck",10,"Average neck tension per week")}</div>
   <div class="card"><h2>Craniovertebral angle</h2><div class="grid2"><div class="stack"><span class="label">Standing</span>${lineChart(cvaS,"Standing CVA","°")}</div><div class="stack"><span class="label">Seated at desk</span>${lineChart(cvaD,"Seated CVA","°")}</div></div></div>
+  ${breathCard()}
   <div class="card"><h2>What goes with worse days?</h2>
    ${!cor.enoughData?`<p class="small muted">Needs at least 10 logged days (you have ${cor.days}). Keep logging daily.</p>`:cor.res.length?`<div class="tw"><table class="t"><tr><th>When…</th><th>Neck tension</th><th>Headache days</th><th>Days</th></tr>${cor.res.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r1(r.neckYes)} vs ${r1(r.neckNo)}</td><td class="num">${Math.round(r.haYes*100)}% vs ${Math.round(r.haNo*100)}%</td><td class="num">${r.nYes} / ${r.nNo}</td></tr>`).join("")}</table></div><p class="small muted">"Yes" days vs other days. This shows association, not cause, and small numbers mislead. Claude's weekly review weighs these with your other data.</p>`:`<p class="small muted">Not enough variation yet to compare.</p>`}</div>
   <div class="card"><h2>Weekly check-ins</h2>${ck.length?`<div class="tw"><table class="t"><tr><th>Date</th><th>Change</th><th>HA days</th><th>Desk tension</th><th>Sessions</th></tr>${ck.map(c=>`<tr><td>${esc(fmtD(c.date))}</td><td>${esc(({"-3":"Much worse","-2":"Worse","-1":"Little worse","0":"Same","1":"Little better","2":"Better","3":"Much better"})[c.groc]||"–")}</td><td class="num">${c.ha_days??"–"}</td><td class="num">${c.desk_week??"–"}</td><td class="num">${c.sessions??"–"}</td></tr>`).join("")}</table></div>`:`<p class="small muted">None yet.</p>`}</div>
@@ -2013,6 +2150,7 @@ function viewInsights(app){
   $("#doIntake2")&&($("#doIntake2").onclick=()=>{intakeStep=0;go("intake")});
   const ra=$("#runAn");if(ra)ra.onclick=()=>runAnalysis(ra,$("#anOut"));
   $("#redo").onclick=()=>{intakeStep=0;go("intake")};
+  $("#brRedo").onclick=()=>openBreath();
   $("#daily2").onclick=()=>openDaily(daysAgo(1));
   $("#apiSave")&&($("#apiSave").onclick=async()=>{const k=$("#apiKey").value.trim();if(!k)return;setApiKey(k);$("#apiOut").textContent="Checking the key…";
     try{const c=await apiClient();await c.models.retrieve("claude-opus-5-5");toast("API key saved");render()}catch(e){$("#apiOut").textContent=e?.status===401?"That key was rejected. Check it and try again.":"Saved, but couldn't check it right now ("+(e?.message||"no connection")+")."}});
@@ -2038,7 +2176,7 @@ function viewInsights(app){
     const n=COLLS.reduce((t,c)=>t+(Array.isArray(d[c])?d[c].length:0),0);
     toast("Importing "+n+" entries…");
     if(d.profile)await saveDoc("profile",d.profile);
-    if(d.plan)await saveDoc("plan",d.plan.format===2?d.plan:migratePlan(d.plan));
+    if(d.plan)await saveDoc("plan",needsMigrate(d.plan)?migratePlan(d.plan):d.plan);
     for(const c of COLLS)for(const it of (Array.isArray(d[c])?d[c]:[]))if(it&&it.id){const i=S[c].findIndex(x=>x.id===it.id);const keep=i>=0&&S[c][i].img&&!it.img?{img:S[c][i].img}:{};await save(c,{...it,...keep})}
     toast("Imported "+n+" entries. Entries with the same id were updated; nothing was deleted.");render();
   };
@@ -2098,7 +2236,7 @@ const GH={
       const shas=Store.lsGet("ghsha")||{};const first=!Store.lsGet("ghsynced");  // a new device takes the account's profile and plan
       for(const n of ["profile","plan"]){
         const path="data/"+n+".json";const r=await this.get(path);const loc=S[n];
-        if(r&&r.data&&(!loc||first||(r.data._u||0)>(loc._u||0))){S[n]=r.data;Store.lsSet("doc:"+n,r.data);changed=true}
+        if(r&&r.data&&(!loc||first||(r.data._u||0)>(loc._u||0))){S[n]=r.data;Store.lsSet("doc:"+n,r.data);changed=true;if(n==="plan"&&needsMigrate(r.data))saveDoc("plan",migratePlan(r.data))}
         else if(loc&&(!r||(loc._u||0)>(r.data?._u||0))){await this.put(path,loc,r?.sha)}
       }
       for(const c of COLLS.filter(c=>!this.HEAVY.includes(c))){
@@ -2185,7 +2323,7 @@ function deskCard(){
   setInterval(()=>{if(Sync.count())Sync.flush()},30000);
   if(!S.profile?.intakeDone&&S.profile?.intakeStep)intakeStep=Math.min(S.profile.intakeStep,INTAKE.length);
   if(!S.plan&&S.profile?.intakeDone){S.plan=defaultPlan();await saveDoc("plan",S.plan)}
-  else if(S.plan&&S.plan.format!==2){S.plan=migratePlan(S.plan);await saveDoc("plan",S.plan)}
+  else if(needsMigrate(S.plan)){S.plan=migratePlan(S.plan);await saveDoc("plan",S.plan)}
   if(!S.plan)S.plan=defaultPlan();
   render();
   if(GH.on()){GH.sync();setInterval(()=>GH.sync(),5*60*1000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")GH.sync()})}
