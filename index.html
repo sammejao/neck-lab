@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.2";
+const APP_VERSION="10.3";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -423,6 +423,7 @@ const PICS={
   pec_door:{props:["floor","door"],A:pose(STAND,{e:[80,37],w:[80,20]}),B:pose(STAND,{h:[108,20],s:[106,37],e:[80,37],w:[80,20],p:[102,80],k:[106,105],a:[100,130]})},
   hf_stand:{props:["floor"],A:pose(STAND,{k:[110,105],a:[122,130],k2:[92,105],a2:[76,130]}),B:pose(STAND,{h:[104,22],s:[104,39],e:[105,60],w:[106,80],p:[104,84],k:[116,106],a:[122,130],k2:[94,108],a2:[76,130]})},
   breath_desk:{props:["seat"],A:pose(SEATS,{e:[88,72],w:[100,76]}),B:pose(SEATS,{s:[96,54],e:[86,72],w:[99,76]})},
+  copenhagen:{props:["floor","bench_far"],A:{h:[46,104],s:[58,114],e:[58,128],w:[78,128],p:[100,124],k:[126,112],a:[150,100],k2:[118,128],a2:[136,130],f:[60,102]},B:{h:[46,92],s:[58,104],e:[58,128],w:[78,128],p:[100,106],k:[126,102],a:[150,98],k2:[120,108],a2:[148,100],f:[60,90]}},
   pullup:{props:["bar"],A:{h:[100,34],s:[88,50],s2:[112,50],e:[84,30],w:[82,10],e2:[116,30],w2:[118,10],p:[100,92],k:[94,112],a:[94,128],k2:[106,112],a2:[106,128],f:[100,34]},B:{h:[100,12],s:[88,28],s2:[112,28],e:[72,22],w:[82,10],e2:[128,22],w2:[118,10],p:[100,70],k:[94,90],a:[94,106],k2:[106,90],a2:[106,106],f:[100,12]}},
   hamstring:{props:["floor","strap"],A:pose(LIE,{e:[74,110],w:[92,100],k:[124,104],a:[146,128]}),B:pose(LIE,{e:[74,106],w:[94,90],k:[112,88],a:[118,62]})}
 };
@@ -443,6 +444,7 @@ function figSVG(key,big){
   if(pr.includes("bench"))props.push(`<rect class="pr" x="34" y="100" width="100" height="7" rx="2"/><line class="pr2" x1="44" y1="107" x2="44" y2="131"/><line class="pr2" x1="124" y1="107" x2="124" y2="131"/>`);
   if(pr.includes("bench_low"))props.push(`<rect class="pr" x="18" y="90" width="44" height="8" rx="2"/><line class="pr2" x1="28" y1="98" x2="28" y2="131"/><line class="pr2" x1="54" y1="98" x2="54" y2="131"/>`);
   if(pr.includes("seat"))props.push(`<rect class="pr" x="78" y="98" width="40" height="6" rx="2"/><line class="pr2" x1="98" y1="104" x2="98" y2="131"/><line class="fl" x1="8" y1="131" x2="192" y2="131"/>`);
+  if(pr.includes("bench_far"))props.push(`<rect class="pr" x="140" y="100" width="44" height="7" rx="2"/><line class="pr2" x1="150" y1="107" x2="150" y2="131"/><line class="pr2" x1="176" y1="107" x2="176" y2="131"/>`);
   if(pr.includes("bar"))props.push(`<line class="pr2" x1="60" y1="10" x2="140" y2="10"/>`);
   if(pr.includes("wall"))props.push(`<line class="pr2" x1="140" y1="60" x2="140" y2="131"/>`);
   if(pr.includes("door"))props.push(`<rect class="pr" x="74" y="0" width="5" height="131"/>`);
@@ -650,6 +652,12 @@ const EX={
     evidence:"General strength. No specific neck evidence.",
     progress:"Add reps up to 10, then add weight.",regress:"Band-assisted pull-ups or the lat pulldown.",
     caution:"Stop the set if it brings on arm pain. No kipping."},
+  copenhagen:{name:"Copenhagen plank",cat:"Core",pic:"copenhagen",video:"copenhagen plank adductor",dose:{sets:2,reps:1,hold:20,rest:45,side:true},
+    how:["Side plank on your elbow, top leg resting on a bench: inside of the knee (easier) or the ankle (harder) on the bench.","Lift the hips until the body is a straight line; the bottom leg comes up to meet the bench.","Hold, breathing normally, head in line with the spine. Switch sides."],
+    why:"Adductor (inner thigh) and lateral trunk strength. The adductors also help control the pelvis, and it fills a gap the rest of the plan doesn't train.",
+    evidence:"Copenhagen adduction training cut groin injuries in football players in a large trial (Harøy et al. 2019). No neck evidence; it's here for full-body strength.",
+    progress:"Longer holds up to 40 s, or move from knee to ankle on the bench.",regress:"Knee on the bench, shorter holds.",
+    caution:"Breathe normally during the hold; no breath-holding."},
   // ----- office -----
   shrug_drop:{name:"Shrug and drop",cat:"Office",pic:"shrug_drop",video:"shoulder shrug release exercise desk",dose:{sets:1,reps:10,rest:0},
     how:["Sit or stand tall, arms hanging.","Pull the shoulders up to the ears, hold 2 s.","Let them drop completely and breathe out. Feel the difference between tense and relaxed."],
@@ -711,21 +719,25 @@ const EX={
 const SESSION_IDS=["1","2","3","4"];
 const BLOCKS={"1":"Session 1","2":"Session 2","3":"Session 3","4":"Session 4",cardio:"Cardio",office:"Office",strength:"Strength (old plan)",daily:"Daily (old plan)"};
 const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
-const PLAN_DESIGN="breath-posture-2";  // bump to rebuild saved plans from defaultPlan (loads kept)
+const PLAN_DESIGN="breath-posture-3";  // bump to rebuild saved plans from defaultPlan (loads kept)
 const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
+// Before-work warm-up: about 12 min, no rest between sets or drills.
+const O_=(exId,o)=>it_(exId,{rest:0,...(o||{})});
+function WARMUP_OFFICE(){return [O_("breath_desk",{sets:2}),O_("shrug_drop"),O_("pull_apart",{sets:2}),O_("wall_slide_off",{sets:2}),O_("ccf_sit",{sets:2,hold:10}),O_("t_rot",{sets:2,reps:6}),O_("hf_stand"),O_("pec_door"),O_("band_raise")]}
+function officeWarmMin(P){const w=P?.office?.warmup||[];return Math.round(w.reduce((t,i)=>t+exMinutes(i),0)-w.length*0.5)}  // no rests: ~15 s to switch
 function defaultPlan(){
   return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Build",
-    phaseNote:"Build: you're past the learning phase. Work at RPE 7-8 (2-3 reps left), add load when every set reaches the top of the rep range, and never grind a rep or hold your breath. The warm-up is 2 rounds of 5 drills straight through with no rest: about 11-12 minutes.",
+    phaseNote:"Build: you're past the learning phase. Work at RPE 7-8 (2-3 reps left), add load when every set reaches the top of the rep range, and never grind a rep or hold your breath. Gym sessions start straight on the main work (one lighter set of the first lift is enough); the breathing and posture drills now sit in the 10-15 minute warm-up before work.",
     sessions:[
-      {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Warm-up: two rounds of rib breathing with the pelvis tucked, upper-back rotation, wall slides, the hip flexor stretch and pull-aparts. Then back squat and barbell RDL, the shrug and raise block from the office-worker trial, weighted dead bugs and chin nods with breathing.",
-        items:[W_("br_9090",{sets:2}),W_("qt_rot",{sets:2}),W_("wall_slide",{sets:2}),W_("hip_flexor",{sets:2,reps:1}),W_("pull_apart",{sets:2}),it_("back_squat"),it_("rdl_bb"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("dead_bug_w"),it_("ccf_breath",{reps:8})]},
-      {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Warm-up: two rounds of crocodile breathing, open book, band pull-aparts, wall slides and upper-back rotation. Then row and press, rear shoulders, lower trapezius and serratus (push-up plus with feet raised), and harder neck isometrics.",
-        items:[W_("croc_breath",{sets:2}),W_("open_book",{sets:2}),W_("pull_apart",{sets:2}),W_("wall_slide",{sets:2}),W_("qt_rot",{sets:2}),it_("row",{reps:8}),it_("db_press",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("pushup_plus_fe"),it_("neck_iso",{reps:6,hold:10})]},
-      {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Warm-up: two rounds of rib breathing, hip flexor stretch, upper-back rotation, glute bridges and dead bugs. Then heavier hip thrusts, rear-foot-elevated split squats, the shrug and raise block, a longer side plank and chin nods.",
-        items:[W_("br_9090",{sets:2}),W_("hip_flexor",{sets:2,reps:1}),W_("qt_rot",{sets:2}),W_("glute_bridge",{sets:2}),W_("dead_bug",{sets:2}),it_("hip_thrust",{sets:4,reps:8}),it_("bss"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("side_plank",{hold:45}),it_("ccf",{reps:10})]},
-      {id:"4",title:"Upper body (vertical) + posture",focus:"Warm-up: two rounds of side-lying rib breathing, open book, wall slides, band pull-aparts and crocodile breathing. Then pull-ups and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
-        items:[W_("rib_side",{sets:2}),W_("open_book",{sets:2}),W_("wall_slide",{sets:2}),W_("pull_apart",{sets:2}),W_("croc_breath",{sets:2}),it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("neck_iso",{reps:6,hold:10}),it_("ccf_breath",{reps:8})]}],
-    office:{warmup:[it_("breath_desk"),it_("shrug_drop"),it_("pull_apart",{sets:1}),it_("ccf_sit"),it_("t_rot")],
+      {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Back squat and barbell RDL, the shrug and raise block from the office-worker trial, weighted dead bugs and chin nods with breathing.",
+        items:[it_("back_squat"),it_("rdl_bb"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("dead_bug_w"),it_("ccf_breath",{reps:8})]},
+      {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Row and press, rear shoulders, lower trapezius and serratus (push-up plus with feet raised), and harder neck isometrics.",
+        items:[it_("row",{reps:8}),it_("db_press",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("pushup_plus_fe"),it_("neck_iso",{reps:6,hold:10})]},
+      {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Heavier hip thrusts, rear-foot-elevated split squats, the shrug and raise block, a longer side plank, the Copenhagen plank and chin nods.",
+        items:[it_("hip_thrust",{sets:4,reps:8}),it_("bss"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("side_plank",{hold:45}),it_("copenhagen"),it_("ccf",{reps:10})]},
+      {id:"4",title:"Upper body (vertical) + posture",focus:"Pull-ups and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
+        items:[it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("neck_iso",{reps:6,hold:10}),it_("ccf_breath",{reps:8})]}],
+    office:{warmup:WARMUP_OFFICE(),
       breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
     log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) with breathing, posture and shoulder-blade work in every warm-up, plus an office routine."}]};
@@ -738,7 +750,9 @@ function migratePlan(old){
   (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
-  if(old?.format===2&&old.design==="breath-posture-1"){
+  if(old?.format===2&&old.design==="breath-posture-2"){P.phase=old.phase||P.phase;
+    P.log=[...(old.log||[]),{date:today(),text:"Warm-up moved to before work, as you asked: the gym sessions start straight on the main lifts, and the office warm-up is now about "+officeWarmMin(P)+" min with no rests (breathing reset, shoulder blades, chin nods, upper-back rotation, hip flexor and chest stretches, 2-min band raise). Copenhagen plank added to Session 3. Weights carried over."}]}
+  else if(old?.format===2&&old.design==="breath-posture-1"){
     P.log=[...(old.log||[]),{date:today(),text:"Next progression (you asked, in good shape): Build phase at RPE 7-8; goblet squat → back squat, dumbbell → barbell RDL, split squat → rear-foot-elevated, lat pulldown → pull-up, dead bug → weighted, push-up plus → feet raised, longer side plank and neck isometric holds, 4 sets of hip thrusts. Warm-ups now 2 rounds of 5 drills with no rest, about 11-12 min. Weights carried over."}]}
   else if(old?.format===2){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;
     P.log=[...(old.log||[]),{date:today(),text:"Rebuilt Sessions 1-4 around breathing mechanics, forward head posture, rounded shoulders and pelvic tilt: a breathing and mobility warm-up in every session, lower trapezius and serratus work, a half-kneeling press, chin nods with breathing, and breathing and stretch options in the office breaks. Weights carried over."}]}
@@ -1174,7 +1188,7 @@ function viewToday(app){
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">Workdays</span></div>
-    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about 4 min</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
+    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
     ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.breaks} break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
     <div class="row between"><span><b>Breaks</b> <span class="small muted">every 30-45 min, 2-3 min</span></span><span class="row" style="gap:6px"><span class="num">${off.office_breaks||0}</span><button class="btn sm" id="offB">+1 break</button></span></div>
@@ -1310,7 +1324,7 @@ function viewLog(app){
   const block=logBlock||nextSession();
   const items=planItems(block);const ses=sessionById(block);
   app.innerHTML=`<div class="stack"><h1>Log training</h1><div class="chips" id="blk">${[...SESSION_IDS,"cardio"].map(k=>`<label class="chip"><input type="radio" name="blk" value="${k}" ${k===block?"checked":""}><span>${esc(BLOCKS[k])}</span></label>`).join("")}</div>
-   ${ses?`<p class="small muted">${esc(ses.title)} · ≈ ${sessionMinutes(ses)} min. ${items.some(i=>i.warm)?"Start with the warm-up below (breathing and posture drills), then do one light set of the first lift.":"Warm up 5 min first: easy bike or rower, then one light set of the first exercise."} Tap a name for the picture and video.</p>`:""}</div>
+   ${ses?`<p class="small muted">${esc(ses.title)} · ≈ ${sessionMinutes(ses)} min. ${items.some(i=>i.warm)?"Start with the warm-up below (breathing and posture drills), then do one light set of the first lift.":"No separate warm-up needed: do one lighter set of the first lift, then go."} Tap a name for the picture and video.</p>`:""}</div>
   <div class="card"><div class="row" style="gap:16px"><label class="stack" style="flex:1;min-width:130px"><span class="label">Date</span><input type="date" id="wDate" value="${today()}" max="${today()}"></label>
   <label class="stack" style="flex:1;min-width:130px"><span class="label">Neck symptoms before (0-10)</span><input type="number" id="symB" min="0" max="10" inputmode="numeric"></label></div></div>
   <div class="card" id="exList">${items.length?warmMain(items,l=>l.map(it=>exLogger(it)).join("")):`<p class="muted">No exercises here. Add some on the Plan tab.</p>`}</div>
@@ -1379,7 +1393,7 @@ function viewPlan(app){
   const P=S.plan;
   const lastRev=[...S.reviews].sort((a,b)=>b.ts-a.ts)[0];
   const groups=[...P.sessions.map(s=>({sid:s.id,title:"Session "+s.id,sub:s.title+" · ≈ "+sessionMinutes(s)+" min",note:s.focus,items:s.items,over:sessionMinutes(s)>45})),
-    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about 4 min",items:P.office.warmup},
+    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about "+officeWarmMin(P)+" min, no rest between drills",items:P.office.warmup},
     {sid:"office_breaks",title:"Office breaks",sub:"Every 30-45 min, pick 1-2",items:P.office.breaks},
     ...(P.cardio?[{sid:"cardio",title:"Cardio",sub:"Optional, on other days",items:[P.cardio]}]:[])];
   app.innerHTML=`<div class="stack"><span class="label">Version ${P.version} · ${esc(P.phase)}</span><h1>Your plan</h1><p class="muted">${esc(P.phaseNote||"")}</p></div>
