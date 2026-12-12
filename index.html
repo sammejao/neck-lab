@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.0";
+const APP_VERSION="10.1";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -678,7 +678,7 @@ const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
 const PLAN_DESIGN="breath-posture-1";  // bump to rebuild saved plans from defaultPlan (loads kept)
 const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
 function defaultPlan(){
-  return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Foundation",
+  return {format:2,design:PLAN_DESIGN,version:1,created:today(),prog2:"new",phase:"Foundation",
     phaseNote:"Weeks 1-2: learn the movements. Pick weights you could lift 15 times and stop each set at RPE 6-7. Then the plan moves to Build: add load when all sets are easy.",
     sessions:[
       {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Warm-up: rib breathing with the pelvis tucked, upper-back rotation, wall slides. Then squat and hinge, the shrug and raise block from the office-worker trial, the anterior core, and chin nods with breathing.",
@@ -689,7 +689,7 @@ function defaultPlan(){
         items:[W_("br_9090"),W_("hip_flexor"),W_("qt_rot"),it_("hip_thrust"),it_("split_squat"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("side_plank"),it_("ccf")]},
       {id:"4",title:"Upper body (vertical) + posture",focus:"Warm-up: side-lying rib breathing, open book, wall slides. Then pulldown and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
         items:[W_("rib_side"),W_("open_book"),W_("wall_slide"),it_("pulldown"),it_("hk_press"),it_("row"),it_("rev_fly"),it_("prone_y"),it_("neck_iso"),it_("ccf_breath")]}],
-    office:{warmup:[it_("breath_desk"),it_("shrug_drop"),it_("pull_apart",{sets:1}),it_("ccf_sit"),it_("t_rot")],
+    office:{warmup:WARMUP2(),
       breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
     log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) with breathing, posture and shoulder-blade work in every warm-up, plus an office routine."}]};
@@ -702,10 +702,37 @@ function migratePlan(old){
   (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
+  if(old?.prog2){P.prog2=old.prog2;if(old.office?.warmup)P.office.warmup=old.office.warmup}else delete P.prog2;
   if(old?.format===2){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;
     P.log=[...(old.log||[]),{date:today(),text:"Rebuilt Sessions 1-4 around breathing mechanics, forward head posture, rounded shoulders and pelvic tilt: a breathing and mobility warm-up in every session, lower trapezius and serratus work, a half-kneeling press, chin nods with breathing, and breathing and stretch options in the office breaks. Weights carried over."}]}
   else P.log=[...(old?.log||[]),{date:today(),text:"Switched to Sessions 1-4 (max 45 min each) plus an office routine, built around the Andersen neck-shoulder program. Weights carried over."}];
   return P;
+}
+// Office warm-up from v10.1: about 10-15 min, no rest between sets or exercises.
+function WARMUP2(){return [it_("breath_desk"),it_("shrug_drop",{sets:2}),it_("pull_apart",{sets:3,rest:0}),it_("wall_slide_off",{sets:2}),it_("band_raise"),it_("ccf_sit",{sets:2,hold:10}),it_("t_rot",{sets:2,reps:6})]}
+function warmupMinutes(P){const w=P?.office?.warmup||[];return Math.round(w.reduce((t,i)=>t+exMinutes(i),0)-w.length*0.5)}  // no rests: ~15 s to switch, not 45
+// One-time step to the next progression (Samuel, 2026-12-12: "I'm in good shape, go for the next progression").
+// Loaded lifts: +1 step on the plan weight or, if none, on the last weight logged. No weight known: +2 reps.
+// Sets stay the same so sessions keep under 45 min. Warm-up items are left alone.
+const PROG_STEP={goblet_squat:2,rdl:2,hip_thrust:5,split_squat:2,shrug:2,lat_raise:1,row:2,rev_fly:1,pulldown:2.5,db_press:2,hk_press:1,prone_y:0.5};
+const PROG_DOSE={dead_bug:{reps:10},side_plank:{hold:40},hip_flexor:{hold:45},pushup:{reps:12},pushup_plus:{reps:15},face_pull:{reps:18},neck_iso:{hold:10},ccf:{reps:12},ccf_breath:{reps:8},open_book:{reps:10}};
+function lastLoad(exId){const sets=lastSetsFor(exId)||[];const ws=sets.map(x=>parseFloat(x.w)).filter(x=>x>0);return ws.length?Math.max(...ws):null}
+function progressPlan(P){
+  if(!P||P.prog2||P.format!==2)return false;
+  const done=new Set(),notes=[];
+  for(const s of P.sessions||[])for(const it of s.items){
+    if(it.warm||!EX[it.exId])continue;
+    if(PROG_STEP[it.exId]){const base=it.load!=null&&it.load!==""?+it.load:lastLoad(it.exId);
+      if(base){it.load=Math.round((base+PROG_STEP[it.exId])*2)/2;it.unit="kg"}else it.reps=Math.min((it.reps||8)+2,15);
+      if(!done.has(it.exId))notes.push(EX[it.exId].name+(base?" "+base+"→"+it.load+" kg":" +2 reps"))}
+    else if(PROG_DOSE[it.exId]){Object.assign(it,PROG_DOSE[it.exId]);if(!done.has(it.exId))notes.push(EX[it.exId].name+" "+doseText(it))}
+    done.add(it.exId)}
+  P.office=P.office||{};P.office.warmup=WARMUP2();
+  if(P.phase==="Foundation"){P.phase="Build";P.phaseNote="Build: sets at RPE 7-8 (2-3 reps left in the tank). When every set feels easy two sessions in a row, take the next step. Keep the neck rules: no loaded neck bending, breathe out on the effort."}
+  P.prog2=today();P.version=(P.version||1)+1;
+  P.log=[...(P.log||[]),{date:today(),text:"Next progression, because you said you're in good shape: "+notes.join(", ")+"."},
+    {date:today(),text:"Office warm-up extended to about "+warmupMinutes(P)+" min with no rests: more sets, wall slides and the 2-minute band raise added."}];
+  return true;
 }
 const needsMigrate=P=>P&&(P.format!==2||P.design!==PLAN_DESIGN);
 function doseText(it){
@@ -1136,7 +1163,7 @@ function viewToday(app){
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">Workdays</span></div>
-    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about 4 min</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
+    <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${warmupMinutes(S.plan)} min, no rests</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
     ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.breaks} break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
     <div class="row between"><span><b>Breaks</b> <span class="small muted">every 30-45 min, 2-3 min</span></span><span class="row" style="gap:6px"><span class="num">${off.office_breaks||0}</span><button class="btn sm" id="offB">+1 break</button></span></div>
@@ -1290,7 +1317,7 @@ function viewLog(app){
       if(mins)entries.push({exId:el.dataset.ex,sets:[{r:mins}],done:true});
       else if(sets.length)entries.push({exId:el.dataset.ex,sets,done:true});
       else if(done){const it=items.find(i=>i.exId===el.dataset.ex)||{};const last=lastSetsFor(el.dataset.ex);
-        const ps=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(EX[el.dataset.ex]?.cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(last?.[i]?.w||it.load||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
+        const ps=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(EX[el.dataset.ex]?.cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(it.load!=null&&it.load!==""?it.load:(last?.[i]?.w||"")),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
         entries.push({exId:el.dataset.ex,sets:ps,done:true,planned:true})}}
     if(!entries.length){toast("Tick at least one exercise");return}
     const sb=$("#symB").value,sa=$("#symA").value;
@@ -1310,7 +1337,7 @@ function exLogger(it){
   const mode=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(ex.cat)?"check":it.hold?"hold":(it.unit?"load":"reps");
   const last=lastSetsFor(it.exId);
   const n=it.sets||1;
-  const rows=Array.from({length:n},(_,i)=>setRow(it.exId,i+1,{w:last?.[i]?.w||it.load||"",r:"",h:""},mode)).join("");
+  const rows=Array.from({length:n},(_,i)=>setRow(it.exId,i+1,{w:(it.load!=null&&it.load!==""?it.load:last?.[i]?.w)||"",r:"",h:""},mode)).join("");
   const head=mode==="check"?"":`<div class="setgrid"><span class="h">Set</span><span class="h">${mode==="load"?(it.unit||"kg"):""}</span><span class="h">${mode==="hold"?"Sec":"Reps"}${it.side?" /side":""}</span><span class="h">RPE</span></div>`;
   return `<div class="ex" data-ex="${it.exId}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><button class="exname" data-exinfo="${it.exId}">${figSVG(ex.pic)}<b>${esc(ex.name)}</b></button><span class="dose">${esc(doseText(it))}</span></div>
    ${ex.caution?`<span class="small" style="color:var(--warn)">${esc(ex.caution)}</span>`:""}
@@ -1341,7 +1368,7 @@ function viewPlan(app){
   const P=S.plan;
   const lastRev=[...S.reviews].sort((a,b)=>b.ts-a.ts)[0];
   const groups=[...P.sessions.map(s=>({sid:s.id,title:"Session "+s.id,sub:s.title+" · ≈ "+sessionMinutes(s)+" min",note:s.focus,items:s.items,over:sessionMinutes(s)>45})),
-    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about 4 min",items:P.office.warmup},
+    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about "+warmupMinutes(P)+" min, no rests",items:P.office.warmup},
     {sid:"office_breaks",title:"Office breaks",sub:"Every 30-45 min, pick 1-2",items:P.office.breaks},
     ...(P.cardio?[{sid:"cardio",title:"Cardio",sub:"Optional, on other days",items:[P.cardio]}]:[])];
   app.innerHTML=`<div class="stack"><span class="label">Version ${P.version} · ${esc(P.phase)}</span><h1>Your plan</h1><p class="muted">${esc(P.phaseNote||"")}</p></div>
@@ -2236,7 +2263,7 @@ const GH={
       const shas=Store.lsGet("ghsha")||{};const first=!Store.lsGet("ghsynced");  // a new device takes the account's profile and plan
       for(const n of ["profile","plan"]){
         const path="data/"+n+".json";const r=await this.get(path);const loc=S[n];
-        if(r&&r.data&&(!loc||first||(r.data._u||0)>(loc._u||0))){S[n]=r.data;Store.lsSet("doc:"+n,r.data);changed=true;if(n==="plan"&&needsMigrate(r.data))saveDoc("plan",migratePlan(r.data))}
+        if(r&&r.data&&(!loc||first||(r.data._u||0)>(loc._u||0))){S[n]=r.data;Store.lsSet("doc:"+n,r.data);changed=true;if(n==="plan"){let P=r.data;if(needsMigrate(P))P=migratePlan(P);else if(!P.prog2)P=JSON.parse(JSON.stringify(P));if(!P.prog2&&S.profile?.intakeDone)progressPlan(P);if(P!==r.data){S.plan=P;saveDoc("plan",P)}}}
         else if(loc&&(!r||(loc._u||0)>(r.data?._u||0))){await this.put(path,loc,r?.sha)}
       }
       for(const c of COLLS.filter(c=>!this.HEAVY.includes(c))){
@@ -2325,6 +2352,7 @@ function deskCard(){
   if(!S.plan&&S.profile?.intakeDone){S.plan=defaultPlan();await saveDoc("plan",S.plan)}
   else if(needsMigrate(S.plan)){S.plan=migratePlan(S.plan);await saveDoc("plan",S.plan)}
   if(!S.plan)S.plan=defaultPlan();
+  else if(S.profile?.intakeDone&&progressPlan(S.plan))await saveDoc("plan",S.plan);
   render();
   if(GH.on()){GH.sync();setInterval(()=>GH.sync(),5*60*1000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")GH.sync()})}
   if(window.NECKLAB_STANDALONE){pullDesk().then(n=>{if(n)render()});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pullDesk().then(n=>{if(n)render()})})}
