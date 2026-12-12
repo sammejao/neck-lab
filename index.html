@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.1";
+const APP_VERSION="10.2";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1328,7 +1328,7 @@ function viewLog(app){
       if(mins)entries.push({exId:el.dataset.ex,sets:[{r:mins}],done:true});
       else if(sets.length)entries.push({exId:el.dataset.ex,sets,done:true});
       else if(done){const it=items.find(i=>i.exId===el.dataset.ex)||{};const last=lastSetsFor(el.dataset.ex);
-        const ps=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(EX[el.dataset.ex]?.cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(last?.[i]?.w||it.load||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
+        const ps=it.warm||["Cardio","Office","Stretch","Mobility","Breathing"].includes(EX[el.dataset.ex]?.cat)?[]:Array.from({length:it.sets||1},(_,i)=>({w:String(it.load||last?.[i]?.w||""),r:it.hold?"":String(it.reps||""),h:it.hold?String(it.hold):"",rpe:""}));
         entries.push({exId:el.dataset.ex,sets:ps,done:true,planned:true})}}
     if(!entries.length){toast("Tick at least one exercise");return}
     const sb=$("#symB").value,sa=$("#symA").value;
