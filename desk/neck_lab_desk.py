@@ -138,7 +138,7 @@ class App:
         if self.cam is None:
             self.cam = posture.Camera(self.cfg, core.HOME)
             self.cam_lock = threading.Lock()
-            threading.Thread(target=self.cam.loop, args=(self.tr, lambda: self.tr.idle() < 60), daemon=True).start()
+            threading.Thread(target=self.cam.loop, args=(self.tr, lambda: (self.tr.idle() or 0) < 60), daemon=True).start()
 
     def toggle_camera(self, *_):
         self.cfg["camera_enabled"] = not self.cfg["camera_enabled"]

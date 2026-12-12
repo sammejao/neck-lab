@@ -74,6 +74,30 @@ def test_still_and_down_nudges():
     assert tr.still_streak == 0
 
 
+def test_midnight_sleep_and_bad_idle():
+    c2 = dict(cfg); clk = {"t": dt.datetime(2026, 12, 11, 23, 50).timestamp()}; idl = {"s": 1}
+    t2 = core.Tracker(c2, now=lambda: clk["t"], idle=lambda: idl["s"])
+    def go(minutes, s):
+        for _ in range(minutes * 12):
+            clk["t"] += 5
+            idl["s"] = s if s is None else (s if s < 60 else idl["s"] + 5)
+            r = t2.tick()
+            if r: t2.answer(r["kind"], "done")
+    go(20, 1)                       # active across midnight: not an arrival
+    go(60, None)                    # idle reading fails: nothing counted as active
+    clk["t"] = dt.datetime(2026, 12, 12, 8, 0).timestamp(); idl["s"] = 5 * 3600
+    go(1, 1)                        # computer woke from sleep at 08:00
+    go(50, 1); clk["t"] += 15 * 60  # asleep 15 min, no ticks
+    go(30, 1)
+    t2.flush()
+    s2 = core.summarize(core.load_day("2026-12-12"))
+    print("midnight/sleep:", {k: s2[k] for k in ["arrival", "breaks", "longest_stretch_min", "active_min"]})
+    assert s2["arrival"] == "08:00", s2["arrival"]
+    assert s2["breaks"] == 1 and s2["longest_stretch_min"] <= 52, s2
+    assert s2["active_min"] < 120
+    print("ok test_midnight_sleep_and_bad_idle")
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

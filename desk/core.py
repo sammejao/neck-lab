@@ -15,7 +15,8 @@ DEFAULTS = {
     "position_every_min": 30,     # remind to switch sit/stand this often (0 = off)
     "snooze_min": 10,
     "natural_break_min": 2,       # no mouse/keyboard for this long counts as a break
-    "arrival_gap_hours": 3,       # activity after this long away counts as arriving
+    "arrival_gap_hours": 3,
+    "day_start_hour": 4,          # activity before this hour belongs to the night before, not your arrival       # activity after this long away counts as arriving
     "workday": [6, 20],           # only remind between these hours
     "camera_enabled": False,
     "camera_index": 0,
@@ -60,20 +61,22 @@ def idle_seconds():
             _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
         li = LASTINPUTINFO()
         li.cbSize = ctypes.sizeof(li)
+        k32 = ctypes.windll.kernel32
+        k32.GetTickCount.restype = ctypes.c_uint32   # default is a signed int: after ~25 days uptime it went negative
         if ctypes.windll.user32.GetLastInputInfo(ctypes.byref(li)):
-            return (ctypes.windll.kernel32.GetTickCount() - li.dwTime) / 1000.0
-        return 0.0
+            return ((k32.GetTickCount() - li.dwTime) & 0xFFFFFFFF) / 1000.0
+        return None
     if sys.platform == "darwin":
         out = subprocess.run(["ioreg", "-c", "IOHIDSystem"], capture_output=True, text=True).stdout
         for line in out.splitlines():
             if "HIDIdleTime" in line:
                 return int(line.split("=")[-1].strip()) / 1e9
-        return 0.0
+        return None
     try:  # Linux with X11
         out = subprocess.run(["xprintidle"], capture_output=True, text=True).stdout.strip()
         return int(out) / 1000.0
     except Exception:
-        return 0.0
+        return None
 
 
 # ---------- the day log ----------
@@ -106,8 +109,10 @@ def summarize(d):
     mins = d.get("minutes", {})
     active = [m for m, v in mins.items() if v.get("a")]
     s = {"date": d["date"], "source": "desk-helper"}
-    arr = next((e for e in ev if e["t"] == "arrive"), None)
-    s["arrival"] = hhmm(arr["ts"]) if arr else (min(active) if active else None)
+    start = "%02d:00" % d.get("day_start_hour", 4)
+    arr = next((e for e in ev if e["t"] == "arrive" and hhmm(e["ts"]) >= start), None)
+    day_active = sorted(m for m in active if m >= start)
+    s["arrival"] = hhmm(arr["ts"]) if arr else (day_active[0] if day_active else None)
     s["last_activity"] = max(active) if active else None
     s["active_min"] = len(active)
     s["sit_min"] = sum(1 for m in active if mins[m].get("p") == "sit")
@@ -116,11 +121,13 @@ def summarize(d):
     s["breaks"] = len(breaks)
     s["break_min"] = round(sum(e.get("dur", 0) for e in breaks) / 60, 1)
     # longest stretch of active minutes without a break
+    # A gap of 2+ minutes in activity, or a logged break, ends a stretch.
+    break_mins = {hhmm(e["ts"]) for e in breaks}
     longest = cur = 0
     prev = None
     for m in sorted(active):
         t = dt.datetime.strptime(m, "%H:%M")
-        cur = cur + 1 if prev and (t - prev).seconds <= 60 * 2 else 1
+        cur = cur + 1 if prev and (t - prev).seconds <= 60 * 2 and m not in break_mins else 1
         longest = max(longest, cur)
         prev = t
     s["longest_stretch_min"] = longest
@@ -264,6 +271,9 @@ class Tracker:
         cfg = self.cfg
         ts = self.now()
         idle = self.idle()
+        if idle is None or idle < 0:        # the OS didn't answer: don't guess that you're active
+            self.idle_errors = getattr(self, "idle_errors", 0) + 1
+            return None
         active = idle < 60
         out = None
         with self.lock:
@@ -276,14 +286,20 @@ class Tracker:
 
         if active:
             gap = ts - self.last_active if self.last_active else None
-            first_today = not any(e["t"] == "arrive" for e in self.log["events"])
+            first_today = hour >= cfg.get("day_start_hour", 4) and not any(
+                e["t"] == "arrive" and dt.datetime.fromtimestamp(e["ts"]).hour >= cfg.get("day_start_hour", 4) for e in self.log["events"])
             if first_today or (gap is not None and gap >= cfg["arrival_gap_hours"] * 3600):
                 self.event("arrive")
+                self.last_active = ts - idle
                 self.work_since = ts
                 self.position_since = ts
                 self.away_since = None
                 if in_day and first_today:
                     out = {"kind": "arrive"}
+            # Computer asleep or helper paused: no ticks came in, so the gap since the last input is the break.
+            gap_now = ts - idle - self.last_active if self.last_active else 0
+            if self.away_since is None and cfg["natural_break_min"] * 60 <= gap_now < cfg["arrival_gap_hours"] * 3600:
+                self.away_since = self.last_active
             if self.away_since is not None:
                 dur = ts - idle - self.away_since
                 if dur >= cfg["natural_break_min"] * 60:
