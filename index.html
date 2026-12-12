@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.0";
+const APP_VERSION="10.1";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -423,6 +423,7 @@ const PICS={
   pec_door:{props:["floor","door"],A:pose(STAND,{e:[80,37],w:[80,20]}),B:pose(STAND,{h:[108,20],s:[106,37],e:[80,37],w:[80,20],p:[102,80],k:[106,105],a:[100,130]})},
   hf_stand:{props:["floor"],A:pose(STAND,{k:[110,105],a:[122,130],k2:[92,105],a2:[76,130]}),B:pose(STAND,{h:[104,22],s:[104,39],e:[105,60],w:[106,80],p:[104,84],k:[116,106],a:[122,130],k2:[94,108],a2:[76,130]})},
   breath_desk:{props:["seat"],A:pose(SEATS,{e:[88,72],w:[100,76]}),B:pose(SEATS,{s:[96,54],e:[86,72],w:[99,76]})},
+  pullup:{props:["bar"],A:{h:[100,34],s:[88,50],s2:[112,50],e:[84,30],w:[82,10],e2:[116,30],w2:[118,10],p:[100,92],k:[94,112],a:[94,128],k2:[106,112],a2:[106,128],f:[100,34]},B:{h:[100,12],s:[88,28],s2:[112,28],e:[72,22],w:[82,10],e2:[128,22],w2:[118,10],p:[100,70],k:[94,90],a:[94,106],k2:[106,90],a2:[106,106],f:[100,12]}},
   hamstring:{props:["floor","strap"],A:pose(LIE,{e:[74,110],w:[92,100],k:[124,104],a:[146,128]}),B:pose(LIE,{e:[74,106],w:[94,90],k:[112,88],a:[118,62]})}
 };
 function figSVG(key,big){
@@ -442,6 +443,7 @@ function figSVG(key,big){
   if(pr.includes("bench"))props.push(`<rect class="pr" x="34" y="100" width="100" height="7" rx="2"/><line class="pr2" x1="44" y1="107" x2="44" y2="131"/><line class="pr2" x1="124" y1="107" x2="124" y2="131"/>`);
   if(pr.includes("bench_low"))props.push(`<rect class="pr" x="18" y="90" width="44" height="8" rx="2"/><line class="pr2" x1="28" y1="98" x2="28" y2="131"/><line class="pr2" x1="54" y1="98" x2="54" y2="131"/>`);
   if(pr.includes("seat"))props.push(`<rect class="pr" x="78" y="98" width="40" height="6" rx="2"/><line class="pr2" x1="98" y1="104" x2="98" y2="131"/><line class="fl" x1="8" y1="131" x2="192" y2="131"/>`);
+  if(pr.includes("bar"))props.push(`<line class="pr2" x1="60" y1="10" x2="140" y2="10"/>`);
   if(pr.includes("wall"))props.push(`<line class="pr2" x1="140" y1="60" x2="140" y2="131"/>`);
   if(pr.includes("door"))props.push(`<rect class="pr" x="74" y="0" width="5" height="131"/>`);
   if(pr.includes("towel"))props.push(`<rect class="pr" x="28" y="124" width="26" height="5" rx="2"/>`);
@@ -614,6 +616,40 @@ const EX={
     evidence:"Craniocervical flexion training: Jull et al. 2002 (cervicogenic headache) and Falla et al. 2007 (better upright sitting posture during computer work). Adding the breath is a weaker-evidence coaching step.",
     progress:"Do it sitting tall.",regress:"Plain chin nod, no breath focus.",
     caution:"A small nod, not bending the neck forward. Stop if it brings on a pulsing sound."},
+  // ----- next progressions (v10.1) -----
+  back_squat:{name:"Barbell back squat",cat:"Legs",pic:"goblet_squat",video:"low bar back squat technique",dose:{sets:3,reps:6,load:null,unit:"kg",rest:120},
+    how:["Bar low on the upper back, below the bony bump at the base of the neck, hands as narrow as your shoulders allow. Use a pad if the bar presses on the neck.","Breathe in to the belly and sides, brace moderately, and sit down between your heels.","Breathe out as you drive up through the sticking point. No long breath-holds."],
+    why:"The next step from the goblet squat, as the plan said. Lets the legs and hips get heavier than a dumbbell allows.",
+    evidence:"General strength training improves pain and function in chronic neck pain. No specific neck evidence for squats.",
+    progress:"+2.5 kg when all sets reach 8 reps at RPE 7.",regress:"Back to the goblet squat.",
+    caution:"Keep it at RPE 8 or below and skip 1-rep maxes. If the bar on your back brings on neck or triceps pain, switch to a front squat or go back to goblet squats."},
+  rdl_bb:{name:"Romanian deadlift (barbell)",cat:"Legs",pic:"rdl",video:"barbell romanian deadlift form",dose:{sets:3,reps:8,load:null,unit:"kg",rest:120},
+    how:["Stand tall, bar at the thighs, shoulder-width grip, knees soft.","Push the hips back and slide the bar down the legs, back flat, neck in line with the back.","Stop at the hamstring stretch, drive the hips forward and breathe out."],
+    why:"The heavier version of the dumbbell RDL for glutes and hamstrings, the hip extensors you're training for pelvic position.",
+    evidence:"Same as the dumbbell RDL: strength work, a small effect on pelvic tilt at most.",
+    progress:"+2.5-5 kg when every set hits 10 at RPE 7.",regress:"Dumbbell RDL.",
+    caution:"Gaze on the floor a metre ahead. Breathe out on the way up; no max-effort bracing."},
+  bss:{name:"Rear-foot-elevated split squat",cat:"Legs",pic:"split_squat",video:"bulgarian split squat dumbbell form",dose:{sets:3,reps:8,load:null,unit:"kg",rest:75,side:true},
+    how:["Back foot on a bench, front foot far enough forward that the front shin stays fairly upright.","Dumbbells at your sides. Squeeze the back-leg glute and tuck the pelvis slightly.","Lower until the back knee nearly touches the floor, then stand up and breathe out."],
+    why:"The harder split squat: more load on the front leg and a stronger loaded stretch of the back hip flexor.",
+    evidence:"Single-leg strength work. The hip flexor stretch under load is a reasonable idea for pelvic position, with weak evidence.",
+    progress:"+2 kg when 10 reps per side are easy.",regress:"Back foot on the floor."},
+  dead_bug_w:{name:"Dead bug holding a weight",cat:"Core",pic:"dead_bug",video:"weighted dead bug",dose:{sets:3,reps:8,load:null,unit:"kg",rest:45,side:true},
+    how:["On your back, hips and knees at 90 degrees, a light dumbbell or plate held over the chest with both hands.","Breathe out and lower one leg slowly while the lower back stays pressed down and the ribs stay down.","Return and switch legs. Breathe in through the nose on the way back."],
+    why:"Harder anterior core work: the weight overhead tries to arch the lower back and flare the ribs, and you resist it.",
+    evidence:"No direct evidence for neck pain. Anterior core work for the pelvic position you asked about.",
+    progress:"Heavier, or lower the opposite arm and leg with a band held overhead.",regress:"Plain dead bug."},
+  pushup_plus_fe:{name:"Push-up plus, feet raised",cat:"Shoulder blade",pic:"pushup_plus",video:"feet elevated push up plus serratus",dose:{sets:3,reps:10,rest:60},
+    how:["Feet on a bench, hands under the shoulders.","Do a push-up, then at the top push the floor further away so the shoulder blades spread around the ribs.","Head in line with the body, breathe out on the push."],
+    why:"The next step for the serratus and the chest. Raising the feet shifts more load to the shoulders.",
+    evidence:"Serratus training is part of programs that improved rounded-shoulder measures in small trials.",
+    progress:"Weight vest or a band across the back.",regress:"Feet on the floor."},
+  pullup:{name:"Pull-up",cat:"Back",pic:"pullup",video:"pull up proper form",dose:{sets:3,reps:6,rest:120},
+    how:["Hang from a bar, hands a little wider than the shoulders, palms away.","Start by pulling the shoulder blades down, then pull the chest toward the bar. Breathe out on the way up.","Lower all the way under control. Don't jut the chin forward to reach the bar."],
+    why:"The next step from the lat pulldown. Strong lats and lower trapezius help hold the shoulder blades down and back.",
+    evidence:"General strength. No specific neck evidence.",
+    progress:"Add reps up to 10, then add weight.",regress:"Band-assisted pull-ups or the lat pulldown.",
+    caution:"Stop the set if it brings on arm pain. No kipping."},
   // ----- office -----
   shrug_drop:{name:"Shrug and drop",cat:"Office",pic:"shrug_drop",video:"shoulder shrug release exercise desk",dose:{sets:1,reps:10,rest:0},
     how:["Sit or stand tall, arms hanging.","Pull the shoulders up to the ears, hold 2 s.","Let them drop completely and breathe out. Feel the difference between tense and relaxed."],
@@ -675,20 +711,20 @@ const EX={
 const SESSION_IDS=["1","2","3","4"];
 const BLOCKS={"1":"Session 1","2":"Session 2","3":"Session 3","4":"Session 4",cardio:"Cardio",office:"Office",strength:"Strength (old plan)",daily:"Daily (old plan)"};
 const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
-const PLAN_DESIGN="breath-posture-1";  // bump to rebuild saved plans from defaultPlan (loads kept)
+const PLAN_DESIGN="breath-posture-2";  // bump to rebuild saved plans from defaultPlan (loads kept)
 const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
 function defaultPlan(){
-  return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Foundation",
-    phaseNote:"Weeks 1-2: learn the movements. Pick weights you could lift 15 times and stop each set at RPE 6-7. Then the plan moves to Build: add load when all sets are easy.",
+  return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Build",
+    phaseNote:"Build: you're past the learning phase. Work at RPE 7-8 (2-3 reps left), add load when every set reaches the top of the rep range, and never grind a rep or hold your breath. The warm-up is 2 rounds of 5 drills straight through with no rest: about 11-12 minutes.",
     sessions:[
-      {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Warm-up: rib breathing with the pelvis tucked, upper-back rotation, wall slides. Then squat and hinge, the shrug and raise block from the office-worker trial, the anterior core, and chin nods with breathing.",
-        items:[W_("br_9090"),W_("qt_rot"),W_("wall_slide"),it_("goblet_squat"),it_("rdl"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("ccf_breath")]},
-      {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Warm-up: crocodile breathing, open book, band pull-aparts. Then row and press, rear shoulders, lower trapezius and serratus for rounded shoulders, and neck isometrics.",
-        items:[W_("croc_breath"),W_("open_book"),W_("pull_apart"),it_("row"),it_("db_press"),it_("rev_fly"),it_("prone_y"),it_("pushup_plus"),it_("neck_iso")]},
-      {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Warm-up: rib breathing, hip flexor stretch, upper-back rotation. Then glutes and single-leg work for the pelvis, the shrug and raise block again, anterior core (dead bug, side plank) and chin nods.",
-        items:[W_("br_9090"),W_("hip_flexor"),W_("qt_rot"),it_("hip_thrust"),it_("split_squat"),it_("shrug"),it_("lat_raise"),it_("dead_bug"),it_("side_plank"),it_("ccf")]},
-      {id:"4",title:"Upper body (vertical) + posture",focus:"Warm-up: side-lying rib breathing, open book, wall slides. Then pulldown and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
-        items:[W_("rib_side"),W_("open_book"),W_("wall_slide"),it_("pulldown"),it_("hk_press"),it_("row"),it_("rev_fly"),it_("prone_y"),it_("neck_iso"),it_("ccf_breath")]}],
+      {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Warm-up: two rounds of rib breathing with the pelvis tucked, upper-back rotation, wall slides, the hip flexor stretch and pull-aparts. Then back squat and barbell RDL, the shrug and raise block from the office-worker trial, weighted dead bugs and chin nods with breathing.",
+        items:[W_("br_9090",{sets:2}),W_("qt_rot",{sets:2}),W_("wall_slide",{sets:2}),W_("hip_flexor",{sets:2,reps:1}),W_("pull_apart",{sets:2}),it_("back_squat"),it_("rdl_bb"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("dead_bug_w"),it_("ccf_breath",{reps:8})]},
+      {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Warm-up: two rounds of crocodile breathing, open book, band pull-aparts, wall slides and upper-back rotation. Then row and press, rear shoulders, lower trapezius and serratus (push-up plus with feet raised), and harder neck isometrics.",
+        items:[W_("croc_breath",{sets:2}),W_("open_book",{sets:2}),W_("pull_apart",{sets:2}),W_("wall_slide",{sets:2}),W_("qt_rot",{sets:2}),it_("row",{reps:8}),it_("db_press",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("pushup_plus_fe"),it_("neck_iso",{reps:6,hold:10})]},
+      {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Warm-up: two rounds of rib breathing, hip flexor stretch, upper-back rotation, glute bridges and dead bugs. Then heavier hip thrusts, rear-foot-elevated split squats, the shrug and raise block, a longer side plank and chin nods.",
+        items:[W_("br_9090",{sets:2}),W_("hip_flexor",{sets:2,reps:1}),W_("qt_rot",{sets:2}),W_("glute_bridge",{sets:2}),W_("dead_bug",{sets:2}),it_("hip_thrust",{sets:4,reps:8}),it_("bss"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("side_plank",{hold:45}),it_("ccf",{reps:10})]},
+      {id:"4",title:"Upper body (vertical) + posture",focus:"Warm-up: two rounds of side-lying rib breathing, open book, wall slides, band pull-aparts and crocodile breathing. Then pull-ups and a half-kneeling press with ribs and pelvis held neutral, rows, rear shoulders, lower trapezius, neck isometrics and chin nods with breathing.",
+        items:[W_("rib_side",{sets:2}),W_("open_book",{sets:2}),W_("wall_slide",{sets:2}),W_("pull_apart",{sets:2}),W_("croc_breath",{sets:2}),it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("rev_fly"),it_("prone_y",{reps:12}),it_("neck_iso",{reps:6,hold:10}),it_("ccf_breath",{reps:8})]}],
     office:{warmup:[it_("breath_desk"),it_("shrug_drop"),it_("pull_apart",{sets:1}),it_("ccf_sit"),it_("t_rot")],
       breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
@@ -702,7 +738,9 @@ function migratePlan(old){
   (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
-  if(old?.format===2){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;
+  if(old?.format===2&&old.design==="breath-posture-1"){
+    P.log=[...(old.log||[]),{date:today(),text:"Next progression (you asked, in good shape): Build phase at RPE 7-8; goblet squat → back squat, dumbbell → barbell RDL, split squat → rear-foot-elevated, lat pulldown → pull-up, dead bug → weighted, push-up plus → feet raised, longer side plank and neck isometric holds, 4 sets of hip thrusts. Warm-ups now 2 rounds of 5 drills with no rest, about 11-12 min. Weights carried over."}]}
+  else if(old?.format===2){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;
     P.log=[...(old.log||[]),{date:today(),text:"Rebuilt Sessions 1-4 around breathing mechanics, forward head posture, rounded shoulders and pelvic tilt: a breathing and mobility warm-up in every session, lower trapezius and serratus work, a half-kneeling press, chin nods with breathing, and breathing and stretch options in the office breaks. Weights carried over."}]}
   else P.log=[...(old?.log||[]),{date:today(),text:"Switched to Sessions 1-4 (max 45 min each) plus an office routine, built around the Andersen neck-shoulder program. Weights carried over."}];
   return P;
@@ -1110,7 +1148,7 @@ function sessionsThisWeek(){const ws=weekStart(today());return S.workouts.filter
 function lastCheckin(){return [...S.checkins].sort((a,b)=>a.date<b.date?-1:1).pop()}
 // Warm-up items first under their own label, then the main work.
 function warmMain(items,fn){const w=items.filter(i=>i.warm),m=items.filter(i=>!i.warm);
-  return w.length?`<span class="label">Warm-up · breathing and posture, ≈ ${Math.round(w.reduce((t,i)=>t+exMinutes(i),0))} min</span>${fn(w)}<span class="label">Main work</span>${fn(m)}`:fn(m)}
+  return w.length?`<span class="label">Warm-up · breathing and posture, no rest, ≈ ${Math.round(w.reduce((t,i)=>t+exMinutes(i),0))} min</span>${fn(w)}<span class="label">Main work</span>${fn(m)}`:fn(m)}
 function exChip(it){const ex=EX[it.exId];if(!ex)return "";return `<button class="exchip" data-exinfo="${it.exId}" aria-label="Show ${esc(ex.name)}">${figSVG(ex.pic)}<span>${esc(ex.name)}</span><span class="dose">${esc(doseText(it))}</span></button>`}
 function viewToday(app){
   const t=today();const dl=S.daily.find(d=>d.id==="d"+t);const logged=dl&&(dl.neck!=null||dl.ha!=null);
