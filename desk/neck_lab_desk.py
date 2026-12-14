@@ -293,7 +293,7 @@ class App:
         refresh()
         w.update_idletasks()
         x = w.winfo_screenwidth() - w.winfo_width() - 40
-        y = w.winfo_screenheight() - w.winfo_height() - 90
+        y = w.winfo_screenheight() - w.winfo_height() - 260   # above the reminder pop-ups
         w.geometry(f"+{x}+{y}")
         self.today_win = w
 
