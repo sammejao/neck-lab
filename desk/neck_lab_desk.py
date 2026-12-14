@@ -13,12 +13,33 @@ import core
 import updater
 
 ACCENT = "#1E6A86"
-BREAK_IDEAS = [
-    ("Walk for 2-3 minutes", "Water, stairs or a lap of the office. Arms loose. You feel fine when you walk, so use it."),
-    ("Shrug and drop, then look far", "Shoulders up to the ears for 2 s, let them drop and breathe out. 5 times. Then look 6 m away for 20 s."),
-    ("Band lateral raise, 2 minutes", "Once a day: raise to shoulder height and lower slowly for 2 minutes, stopping 1-2 reps short of failure."),
-    ("Stand up and turn", "Stand, arms crossed on the chest, turn the upper body side to side 5 times. Then walk to refill water."),
+# Break pop-ups rotate with the app's office mixes: a new mix each Monday,
+# mix = (weeks since Monday 2026-12-14) mod 3. Walk and the band raise are in every mix.
+WALK = ("Walk for 2-3 minutes", "Water, stairs or a lap of the office. Arms loose. You feel fine when you walk, so use it.")
+BAND = ("Band lateral raise, 2 minutes", "Once a day: raise to shoulder height and lower slowly for 2 minutes, stopping 1-2 reps short of failure.")
+BREAK_MIXES = [
+    [WALK, BAND,
+     ("Shrug and drop, then look far", "Shoulders up to the ears for 2 s, let them drop and breathe out. 5 times. Then look 6 m away for 20 s."),
+     ("Stand up and turn", "Stand, arms crossed on the chest, turn the upper body side to side 5 times. Then walk to refill water.")],
+    [WALK, BAND,
+     ("Slow sighs, then look far", "Two short breaths in through the nose, then a long slow breath out. 3-5 times, no holding. Then look 6 m away for 20 s."),
+     ("Easy neck turns", "Sit tall and turn your head slowly to each side within an easy range, 5 times each way. No forcing."),
+     ("Side reach and pelvic tilts", "Stand, reach one arm overhead and lean away while you breathe into the side ribs, 3 breaths each side. Then tilt the pelvis forward and back slowly 8 times.")],
+    [WALK, BAND,
+     ("Breathing reset, then look far", "Hands on the sides of the lower ribs, 5 slow breaths that widen the ribs while the shoulders stay still. Then look 6 m away for 20 s."),
+     ("Chin nod against a wall", "Back and head against a wall, make a small yes nod and hold 5 s, 5 times. Side neck muscles soft."),
+     ("Pull-aparts and hip stretch", "Band pull-apart 15 times, shoulders down. Then a standing hip flexor stretch, tailbone tucked, 30 s each side."),
+     ("Shrug and drop", "Shoulders up to the ears for 2 s, let them drop and breathe out. 5 times.")],
 ]
+
+
+def break_ideas(today=None):
+    import datetime as dt
+    today = today or dt.date.today()
+    weeks = (today - dt.date(2026, 12, 14)).days // 7
+    return BREAK_MIXES[weeks % 3]
+
+
 TEXT = {
     "arrive": ("Good morning", "Start with the warm-up before work (about 15 minutes, no rests). Open Neck Lab from the tray to see today's exercises.", "Done", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
@@ -123,7 +144,7 @@ class App:
     def show(self, r):
         kind = r["kind"]
         if kind == "break":
-            title, body = random.choice(BREAK_IDEAS)
+            title, body = random.choice(break_ideas())
             title = f"Break after {r.get('minutes', '?')} min: {title}"
             ok, later = "Done", "Snooze 10 min"
         elif kind == "position":
