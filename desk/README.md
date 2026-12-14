@@ -17,6 +17,12 @@ Every reminder has **Done**, **Snooze** and **Skip**. Unanswered reminders close
 
 The icon appears in the system tray. Right-click it to say whether you're sitting or standing, log the warm-up, take a break now, pause reminders, turn the webcam on, or quit.
 
+## Updates
+
+The helper updates itself. A minute after it starts, and then once a day, it checks this folder on GitHub, downloads only the files that changed, and restarts. Tray menu → **Check for updates** does it right away. Your settings and day logs in `~/.neck-lab` are never touched. To turn it off, set `"auto_update": false` in the settings file.
+
+If the helper ever stops working, double-click `update.bat` (Windows). It downloads the newest version and reinstalls it.
+
 ## Webcam
 
 Turn on **Webcam posture tracking** in the tray menu. The first time it asks you to sit tall and relaxed for 8 seconds while looking at the screen: that's your calibration. Redo it with **Calibrate webcam** if you move the camera.

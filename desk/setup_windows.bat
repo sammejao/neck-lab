@@ -8,6 +8,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo Stopping the helper if it is running...
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name like 'python%%'\" | Where-Object { $_.CommandLine -like '*neck_lab_desk.py*' } | ForEach-Object { Invoke-CimMethod -InputObject $_ -MethodName Terminate | Out-Null }"
+timeout /t 2 /nobreak >nul
 if not exist "%DEST%" mkdir "%DEST%"
 copy /Y "%~dp0*.py" "%DEST%\" >nul
 copy /Y "%~dp0requirements.txt" "%DEST%\" >nul

@@ -10,6 +10,7 @@ import os, sys, threading, time, webbrowser, random, subprocess, queue
 import tkinter as tk
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import core
+import updater
 
 ACCENT = "#1E6A86"
 BREAK_IDEAS = [
@@ -19,7 +20,7 @@ BREAK_IDEAS = [
     ("Stand up and turn", "Stand, arms crossed on the chest, turn the upper body side to side 5 times. Then walk to refill water."),
 ]
 TEXT = {
-    "arrive": ("Good morning", "Start with the 3-minute warm-up: shrug and drop ×10, band pull-apart 2×15, seated chin nod 5×5 s, upper-back rotation 5 each side.", "Done", "Later"),
+    "arrive": ("Good morning", "Start with the warm-up before work (about 15 minutes, no rests). Open Neck Lab from the tray to see today's exercises.", "Done", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
     "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
     "still": ("You've been very still", "About 20 minutes without moving much. No posture is wrong, staying in one is the problem. Roll the shoulders, lean back, shift your weight or stand for a minute.", "Moved", "Snooze 20 min"),
@@ -45,6 +46,7 @@ class App:
             self.start_camera()
         self.make_tray()
         threading.Thread(target=self.push_loop, daemon=True).start()
+        threading.Thread(target=self.update_loop, daemon=True).start()
         self.root.after(1000, self.tick)
         self.root.after(200, self.drain)
 
@@ -78,6 +80,35 @@ class App:
             except Exception as e:
                 print("GitHub sync:", e)
             time.sleep(30 * 60)
+
+    # ---------- updates ----------
+    def update_loop(self):
+        """A minute after start, then once a day: fetch a newer helper from GitHub and restart."""
+        time.sleep(60)
+        while True:
+            if self.cfg.get("auto_update", True):
+                self.run_update(quiet=True)
+            time.sleep(24 * 3600)
+
+    def run_update(self, quiet=False):
+        try:
+            changed = updater.update()
+        except Exception as e:
+            if not quiet:
+                self.notify("Couldn't check for updates: %s" % e)
+            print("update:", e)
+            return
+        if not changed:
+            if not quiet:
+                self.notify("The desk helper is up to date.")
+            return
+        self.notify("Desk helper updated (%s). Restarting…" % ", ".join(changed))
+        self.ui.put(self.restart)
+
+    def restart(self):
+        self.tr.flush()
+        updater.restart()
+        self.quit()
 
     # ---------- pop-ups ----------
     def show(self, r):
@@ -209,6 +240,7 @@ class App:
             M.SEPARATOR,
             I("Open Neck Lab", lambda *_: webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])),
             I("Open settings file", lambda *_: open_path(core.CONFIG_PATH)),
+            I("Check for updates", lambda *_: threading.Thread(target=self.run_update, daemon=True).start()),
             I("Quit", q(self.quit)),
         )
         self.icon = pystray.Icon("neck-lab", img, "Neck Lab", menu)
@@ -252,6 +284,7 @@ def open_path(p):
 
 
 if __name__ == "__main__":
+    time.sleep(float(os.environ.pop("NECKLAB_RESTART_WAIT", "0") or 0))   # after an update, let the old copy exit
     app = App()
     try:
         app.root.mainloop()

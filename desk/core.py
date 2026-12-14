@@ -16,6 +16,7 @@ DEFAULTS = {
     "snooze_min": 10,
     "natural_break_min": 2,       # no mouse/keyboard for this long counts as a break
     "arrival_gap_hours": 3,
+    "auto_update": True,          # fetch a newer helper from GitHub once a day and restart
     "day_start_hour": 4,          # activity before this hour belongs to the night before, not your arrival       # activity after this long away counts as arriving
     "workday": [6, 20],           # only remind between these hours
     "camera_enabled": False,
