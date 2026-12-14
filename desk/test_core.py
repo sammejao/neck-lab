@@ -98,6 +98,24 @@ def test_midnight_sleep_and_bad_idle():
     print("ok test_midnight_sleep_and_bad_idle")
 
 
+def test_today_lines_and_arrival_hook():
+    c3 = dict(cfg); clk = {"t": dt.datetime(2026, 12, 14, 7, 0).timestamp()}; idl = {"s": 9 * 3600}
+    t3 = core.Tracker(c3, now=lambda: clk["t"], idle=lambda: idl["s"])
+    got = []
+    t3.on_arrive = got.append
+    t3.tick()
+    print("before:", core.today_lines(t3))
+    clk["t"] = dt.datetime(2026, 12, 14, 7, 50).timestamp()
+    for _ in range(12 * 25):
+        clk["t"] += 5; idl["s"] = 1; r = t3.tick()
+        if r: t3.answer(r["kind"], "done")
+    lines = core.today_lines(t3)
+    print("today:", lines)
+    assert len(got) == 1 and lines[0].startswith("Arrived 07:50"), (got, lines)
+    assert any("Since last break" in l for l in lines)
+    print("ok test_today_lines_and_arrival_hook")
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

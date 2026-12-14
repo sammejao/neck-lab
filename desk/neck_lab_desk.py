@@ -38,6 +38,9 @@ class App:
         self.ui = queue.Queue()          # work for the Tk thread from other threads
         self.cam = None
         self.icon = None
+        self.today_win = None
+        self.push_now = threading.Event()
+        self.tr.on_arrive = self.arrived
         try:
             core.serve(self.cfg, self.tr)
         except OSError as e:
@@ -79,7 +82,13 @@ class App:
                     print("GitHub sync:", r)
             except Exception as e:
                 print("GitHub sync:", e)
-            time.sleep(30 * 60)
+            self.push_now.wait(30 * 60)
+            self.push_now.clear()
+
+    def arrived(self, ts):
+        """Confirm the arrival right away and send it to the phone within a minute."""
+        self.notify("Arrival registered at " + core.hhmm(ts) + ". Have a good day.")
+        threading.Timer(30, self.push_now.set).start()
 
     # ---------- updates ----------
     def update_loop(self):
@@ -227,6 +236,7 @@ class App:
         q = lambda f: (lambda *_: self.ui.put(f))
         menu = M(
             I(lambda _: self.status_text(), None, enabled=False),
+            I("Today", M(lambda: [I(t, None, enabled=False) for t in self.today_lines()] + [M.SEPARATOR, I("Open Today window", q(self.show_today))])),
             M.SEPARATOR,
             I("Sitting", q(lambda: self.tr.set_position("sit")), checked=lambda _: self.tr.position == "sit", radio=True),
             I("Standing", q(lambda: self.tr.set_position("stand")), checked=lambda _: self.tr.position == "stand", radio=True),
@@ -249,6 +259,43 @@ class App:
             self.icon = None
             return
         self.icon.run_detached()
+
+    def today_lines(self):
+        try:
+            return core.today_lines(self.tr)
+        except Exception as e:
+            return ["Couldn't read today: %s" % e]
+
+    def show_today(self):
+        """A small window with today's details. It refreshes every 30 s."""
+        if self.today_win is not None and self.today_win.winfo_exists():
+            self.today_win.deiconify()
+            self.today_win.lift()
+            return
+        w = tk.Toplevel(self.root)
+        w.title("Neck Lab · Today")
+        w.attributes("-topmost", True)
+        w.configure(bg="white", padx=18, pady=14)
+        w.resizable(False, False)
+        tk.Label(w, text="Today at the desk", font=("Segoe UI", 13, "bold"), fg=ACCENT, bg="white").pack(anchor="w")
+        body = tk.Label(w, justify="left", font=("Segoe UI", 10), bg="white")
+        body.pack(anchor="w", pady=(6, 10))
+        foot = tk.Frame(w, bg="white")
+        foot.pack(fill="x")
+        tk.Button(foot, text="Open Neck Lab", command=lambda: webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])).pack(side="left")
+        tk.Button(foot, text="Close", command=w.destroy).pack(side="right")
+
+        def refresh():
+            if not w.winfo_exists():
+                return
+            body.configure(text="\n".join(self.today_lines()))
+            w.after(30000, refresh)
+        refresh()
+        w.update_idletasks()
+        x = w.winfo_screenwidth() - w.winfo_width() - 40
+        y = w.winfo_screenheight() - w.winfo_height() - 90
+        w.geometry(f"+{x}+{y}")
+        self.today_win = w
 
     def status_text(self):
         t = self.tr

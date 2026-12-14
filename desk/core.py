@@ -190,6 +190,31 @@ def posture_summary(samples):
     }
 
 
+def today_lines(tracker, now=None):
+    """Live details of today for the tray menu and the Today window."""
+    now = now or tracker.now()
+    with tracker.lock:
+        log = tracker._ensure_day(now)
+        d = json.loads(json.dumps(log))
+    s = summarize(d)
+    if not s["active_min"]:
+        return ["Not at the desk yet today"]
+    h, m = divmod(s["active_min"], 60)
+    lines = ["Arrived " + (s["arrival"] or "–") + (" · warm-up done" if s["warmup_done"] else "")]
+    lines.append(f"At the desk {h} h {m:02d} min" + (f" · standing {s['stand_min']} min" if s["stand_min"] else ""))
+    if tracker.at_desk and tracker.work_since:
+        lines.append(f"Since last break: {round((now - tracker.work_since) / 60)} min")
+    lines.append(f"Breaks: {s['breaks']}" + (f" ({s['break_min']:g} min)" if s["breaks"] else "") + f" · longest stretch {s['longest_stretch_min']} min")
+    r = s["reminders"]
+    shown = sum(v["shown"] for v in r.values())
+    if shown:
+        lines.append(f"Reminders: {shown} shown, {sum(v.get('done', 0) for v in r.values())} done")
+    p = s.get("posture")
+    if p:
+        lines.append(f"Posture: shoulders up {p['shoulders_raised_pct']}% · head down {p['head_down_pct']}% · very still {p['still_pct']}%")
+    return lines
+
+
 # ---------- the tracker: arrival, breaks, reminders ----------
 class Tracker:
     """Call tick() every few seconds. It returns reminders for the UI to show."""
@@ -214,6 +239,7 @@ class Tracker:
         self.still_streak = 0
         self.down_streak = 0
         self.cooldown_until = 0
+        self.on_arrive = None          # called with the time when an arrival is registered
 
     # -- log helpers --
     def _ensure_day(self, ts):
@@ -291,6 +317,11 @@ class Tracker:
                 e["t"] == "arrive" and dt.datetime.fromtimestamp(e["ts"]).hour >= cfg.get("day_start_hour", 4) for e in self.log["events"])
             if first_today or (gap is not None and gap >= cfg["arrival_gap_hours"] * 3600):
                 self.event("arrive")
+                if self.on_arrive:
+                    try:
+                        self.on_arrive(ts)
+                    except Exception as e:
+                        print("on_arrive:", e)
                 self.last_active = ts - idle
                 self.work_since = ts
                 self.position_since = ts
