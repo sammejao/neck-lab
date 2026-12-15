@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.5";
+const APP_VERSION="10.6";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -740,9 +740,9 @@ const EX={
     evidence:"Active range-of-motion exercise is part of most neck-pain programs; on its own the evidence is weak. Low risk.",
     progress:"Add a slow chin nod before each turn.",regress:"Smaller range.",
     caution:"Stop if a turn brings on a pulsing sound, dizziness or arm symptoms."},
-  side_reach:{name:"Standing side reach with breathing",cat:"Office",pic:"side_reach",video:"standing side bend stretch lat",dose:{sets:1,reps:3,rest:0,side:true},
-    how:["Stand, feet hip-width. Reach one arm up and over to the other side.","Hold there for one slow breath, filling the ribs on the stretched side.","Come back up and switch sides."],
-    why:"Opens the side of the ribcage, the sideways rib movement your breathing theory is about.",
+  side_reach:{name:"Standing side reach",cat:"Office",pic:"side_reach",video:"standing side bend stretch lat",dose:{sets:1,reps:3,rest:0,side:true},
+    how:["Stand, feet hip-width. Reach one arm up and over to the other side.","Hold there for about 5 s, breathing normally.","Come back up and switch sides."],
+    why:"Stretches the side of the trunk and ribcage after sitting.",
     evidence:"Weaker evidence. A mobility drill, no trial for neck pain.",progress:"Two breaths per side.",regress:"Hand on the hip, smaller lean."},
   glute_tilt:{name:"Standing pelvic tilts",cat:"Office",pic:"glute_tilt",video:"standing posterior pelvic tilt glute squeeze",dose:{sets:1,reps:10,rest:0},
     how:["Stand tall, knees soft, hands on the hips.","Squeeze the glutes and tuck the tailbone slightly under, ribs down. Hold 3 s.","Let go to neutral. 10 times."],
@@ -762,18 +762,18 @@ const EX={
 const SESSION_IDS=["1","2","3","4"];
 const BLOCKS={"1":"Session 1","2":"Session 2","3":"Session 3","4":"Session 4",cardio:"Cardio",office:"Office",strength:"Strength (old plan)",daily:"Daily (old plan)"};
 const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
-const PLAN_DESIGN="breath-posture-5";  // bump to rebuild saved plans from defaultPlan (loads kept)
+const PLAN_DESIGN="breath-posture-6";  // bump to rebuild saved plans from defaultPlan (loads kept)
 const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
 // Before-work warm-up: about 12 min, no rest between sets or drills.
 const O_=(exId,o)=>it_(exId,{rest:0,...(o||{})});
-function WARMUP_OFFICE(){return [O_("breath_desk",{sets:2}),O_("shrug_drop"),O_("pull_apart",{sets:2}),O_("wall_slide_off",{sets:2}),O_("ccf_sit",{sets:2,hold:10}),O_("t_rot",{sets:2,reps:6}),O_("hf_stand"),O_("pec_door"),O_("band_raise")]}
+function WARMUP_OFFICE(){return [O_("shrug_drop"),O_("pull_apart",{sets:2}),O_("wall_slide_off",{sets:2}),O_("ccf_sit",{sets:2,hold:10}),O_("t_rot",{sets:2,reps:6}),O_("hf_stand"),O_("pec_door"),O_("band_raise")]}
 // The office routine changes once a week between three mixes (Monday). Edits to a mix are kept in that mix.
 const OFFICE_MIXES=()=>[
-  {warmup:WARMUP_OFFICE(),breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
-  {warmup:[O_("phys_sigh",{sets:2}),O_("neck_rot",{sets:2}),O_("cuff_er",{sets:2,load:null,unit:"band"}),O_("wall_slide_off",{sets:2}),O_("ccf_wall",{sets:2}),O_("side_reach",{sets:2}),O_("glute_tilt",{sets:2}),O_("band_raise")],
-   breaks:[it_("walk"),it_("phys_sigh"),it_("neck_rot"),it_("side_reach"),it_("glute_tilt"),it_("eyes_far"),it_("band_raise")]},
-  {warmup:[O_("breath_desk",{sets:2}),O_("shrug_drop",{sets:2}),O_("pull_apart",{sets:2}),O_("t_rot",{sets:2,reps:6}),O_("ccf_sit",{sets:2,hold:10}),O_("hf_stand"),O_("pec_door"),O_("band_raise")],
-   breaks:[it_("walk"),it_("breath_desk"),it_("ccf_wall"),it_("pull_apart",{sets:1}),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]}];
+  {warmup:WARMUP_OFFICE(),breaks:[it_("walk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
+  {warmup:[O_("neck_rot",{sets:2}),O_("cuff_er",{sets:2,load:null,unit:"band"}),O_("wall_slide_off",{sets:2}),O_("ccf_wall",{sets:2}),O_("side_reach",{sets:2}),O_("glute_tilt",{sets:2}),O_("band_raise")],
+   breaks:[it_("walk"),it_("neck_rot"),it_("side_reach"),it_("glute_tilt"),it_("eyes_far"),it_("band_raise")]},
+  {warmup:[O_("shrug_drop",{sets:2}),O_("pull_apart",{sets:2}),O_("t_rot",{sets:2,reps:6}),O_("ccf_sit",{sets:2,hold:10}),O_("hf_stand"),O_("pec_door"),O_("band_raise")],
+   breaks:[it_("walk"),it_("ccf_wall"),it_("pull_apart",{sets:1}),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]}];
 const MIX_EPOCH="2026-12-14";  // a Monday; week 0 = mix 1
 const mixIndex=d=>((Math.floor(dayDiff(weekStart(d||today()),MIX_EPOCH)/7)%3)+3)%3;
 function ensureMixes(P){if(!P?.office||P.office.rot)return;const m=OFFICE_MIXES();m[0]={warmup:P.office.warmup||m[0].warmup,breaks:P.office.breaks||m[0].breaks};P.office.rot={cur:0,sets:m}}
@@ -789,15 +789,15 @@ function defaultPlan(){
     phaseNote:"Build: you're past the learning phase. Work at RPE 7-8 (2-3 reps left), add load when every set reaches the top of the rep range, and never grind a rep or hold your breath. Gym sessions start straight on the main work (one lighter set of the first lift is enough); the breathing and posture drills now sit in the 10-15 minute warm-up before work.",
     sessions:[
       {id:"1",title:"Legs (squat) + neck and shoulder",focus:"Back squat and barbell RDL, the shrug and raise block from the office-worker trial, weighted dead bugs, Supermans and chin nods with breathing.",
-        items:[it_("back_squat"),it_("rdl_bb"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("dead_bug_w"),it_("superman"),it_("ccf_breath",{reps:8})]},
+        items:[it_("back_squat"),it_("rdl_bb"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("dead_bug_w"),it_("superman"),it_("ccf",{reps:8})]},
       {id:"2",title:"Upper body (horizontal) + shoulder blades",focus:"Prone Y raises first to switch on the lower trapezius. Then row and press, face pulls and rotator cuff work for the shoulders, serratus (push-up plus with feet raised), rear shoulders and neck isometrics.",
         items:[it_("prone_y",{reps:12}),it_("row",{reps:8}),it_("db_press",{reps:8}),it_("face_pull"),it_("cuff_er"),it_("pushup_plus_fe"),it_("rev_fly"),it_("neck_iso",{reps:6,hold:10})]},
       {id:"3",title:"Hips and trunk + neck and shoulder",focus:"Heavier hip thrusts, rear-foot-elevated split squats, the shrug and raise block, a longer side plank, the Copenhagen plank, Supermans and chin nods.",
         items:[it_("hip_thrust",{sets:4,reps:8}),it_("bss"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("side_plank",{hold:45}),it_("copenhagen"),it_("superman"),it_("ccf",{reps:10})]},
       {id:"4",title:"Upper body (vertical) + posture",focus:"Prone Y raises first as activation. Then pull-ups and a half-kneeling press with ribs and pelvis held neutral, rows, face pulls and rotator cuff work, neck isometrics and chin nods with breathing.",
-        items:[it_("prone_y",{reps:12}),it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("face_pull"),it_("cuff_er"),it_("neck_iso",{reps:6,hold:10}),it_("ccf_breath",{reps:8})]}],
+        items:[it_("prone_y",{reps:12}),it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("face_pull"),it_("cuff_er"),it_("neck_iso",{reps:6,hold:10}),it_("ccf",{reps:8})]}],
     office:{warmup:WARMUP_OFFICE(),rot:{cur:0,sets:OFFICE_MIXES()},
-      breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
+      breaks:[it_("walk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
     log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) with breathing, posture and shoulder-blade work in every warm-up, plus an office routine."}]};
 }
@@ -809,6 +809,13 @@ function migratePlan(old){
   (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
+  if(old?.format===2&&old.design==="breath-posture-5"){
+    const K=JSON.parse(JSON.stringify(old));K.design=PLAN_DESIGN;K.version=(old.version||0)+1;const BR=["breath_desk","phys_sigh","br_9090","croc_breath","rib_side","breathing"];
+    const fix=l=>(l||[]).filter(i=>!BR.includes(i.exId)).map(i=>i.exId==="ccf_breath"?{...i,exId:"ccf"}:i);
+    for(const x of K.sessions||[])x.items=fix(x.items);
+    if(K.office){K.office.warmup=fix(K.office.warmup);K.office.breaks=fix(K.office.breaks);for(const m of K.office.rot?.sets||[]){m.warmup=fix(m.warmup);m.breaks=fix(m.breaks)}}
+    K.log=[...(old.log||[]),{date:today(),text:"Breathing exercises removed, as you asked: the desk breathing reset and slow sighs are out of the warm-ups and breaks, and the chin nod with breathing is now a plain chin nod. Warm-ups are about 12-13 min."}];
+    return K}
   if(old?.format===2&&old.design==="breath-posture-4"){
     const K=JSON.parse(JSON.stringify(old));K.design=PLAN_DESIGN;K.version=(old.version||0)+1;if(K.office)delete K.office.rot;ensureMixes(K);
     K.log=[...(old.log||[]),{date:today(),text:"Office warm-up and breaks now rotate between three mixes, changing each Monday, as you asked. Your current routine is mix 1; mixes 2 and 3 add slow sighs, neck rotation, band external rotation, chin nods against a wall, side reaches and standing pelvic tilts. The 2-min band raise and walk breaks stay every week."}];
@@ -1464,12 +1471,11 @@ function viewPlan(app){
     {sid:"office_breaks",title:"Office breaks",sub:"Every 30-45 min, pick 1-2",items:P.office.breaks},
     ...(P.cardio?[{sid:"cardio",title:"Cardio",sub:"Optional, on other days",items:[P.cardio]}]:[])];
   app.innerHTML=`<div class="stack"><span class="label">Version ${P.version} · ${esc(P.phase)}</span><h1>Your plan</h1><p class="muted">${esc(P.phaseNote||"")}</p></div>
-  <div class="card flat"><p class="small">Four sessions a week, each 45 minutes or less, together covering the whole body. Every session opens with a short breathing and posture warm-up, and the office routine repeats the same themes at the desk. The four focuses are lower-rib breathing, forward head posture (deep neck flexors and upper-back mobility), rounded shoulders (lower trapezius and serratus) and pelvic tilt (glutes and anterior core). The core of each session is still the neck and shoulder work that cut neck pain in office workers (shrugs, rows, reverse flys, raises). Tap any exercise for a picture and a video.</p>
+  <div class="card flat"><p class="small">Four sessions a week, each 45 minutes or less, together covering the whole body. The posture work runs through the sessions and the before-work office warm-up, which changes mix each week. The focuses are forward head posture (deep neck flexors and upper-back mobility), rounded shoulders (lower trapezius and serratus) and pelvic tilt (glutes and anterior core). The core of each session is still the neck and shoulder work that cut neck pain in office workers (shrugs, rows, reverse flys, raises). Tap any exercise for a picture and a video.</p>
    <details><summary class="small" style="cursor:pointer"><b>How strong is the evidence for each focus?</b></summary><ul class="small">
    <li><b>Neck and shoulder strength:</b> strongest. Randomised trials in office workers with neck pain.</li>
    <li><b>Deep neck flexors (chin nods):</b> moderate. Trials in neck pain and neck-related headache; also improved upright sitting at the computer.</li>
    <li><b>Forward head posture and rounded shoulders:</b> exercise can improve these measures a little, but how much they cause neck pain is unclear. ${(()=>{const c=S.posture.filter(p=>p.view==="side_stand"&&p.metrics?.cva!=null).sort((a,b)=>a.date<b.date?-1:1).pop();return c?`Your last standing photo measured ${Math.round(c.metrics.cva)}°; forward head posture is usually defined as under about 48-50°, ${c.metrics.cva<50?"so you are in that range.":"so standing, you are not in it."}`:"Take standing side photos to see where you are; forward head posture is usually defined as under about 48-50°."})()} Your desk posture may be a different story, which the Desk monitor can show.</li>
-   <li><b>Breathing mechanics:</b> weaker. People with chronic neck pain do have weaker breathing muscles and more upper-chest breathing on average, but whether retraining breathing reduces neck pain rests on small, low-quality trials. The breathing screen in your check-ins lets the app test it on you.</li>
    <li><b>Pelvic tilt:</b> weakest link to neck pain. Training changes it only a few degrees, and your measured tilt was in the normal range. It's still good hip and trunk strength.</li></ul></details></div>
   <div class="card"><div class="row between"><h2>Review and adapt</h2><span class="pill acc">Claude</span></div>
    <p class="small muted">Claude reads your logs, check-ins, sessions, posture numbers and desk recordings, updates which causes look more or less likely, and proposes changes. Sessions stay under 45 minutes. You decide what to apply. Best after each weekly check-in.</p>
@@ -1546,7 +1552,7 @@ ${EVIDENCE_BRIEF}
 
 The user has ruled these out, do not raise them as causes: ${JSON.stringify(RULED_OUT)}
 Never propose changes that break the user's safety rules (safetyRules). Never propose pulled or loaded neck flexion stretches, inversions or max-effort breath-holding lifts.
-Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose four main focuses to weave through warm-ups, sessions and office breaks: lower-rib/diaphragm breathing, forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). Keep those themes present, but judge them by his data: the weekly check-in has a breathing screen (breath_hand: chest/mixed/ribs, breath_rate per minute, air_hunger days) to show whether breathing changes and whether that tracks symptoms. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
+Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose main focuses to weave through sessions and the office warm-up and breaks: forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). He chose to drop breathing exercises; do not add them back (the check-in breathing items are still tracked as data). Keep those themes present, but judge them by his data: the weekly check-in has a breathing screen (breath_hand: chest/mixed/ribs, breath_rate per minute, air_hunger days) to show whether breathing changes and whether that tracks symptoms. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
 Progression: add load or reps when sessions are completed at RPE <=7 without symptom flare (>2 point rise lasting into next day); hold or regress after flares; change one thing at a time so effects can be attributed. Change or swap exercises only when 3-4 weeks of data show no progress, or for a clear scientific reason, and say which. Move from "Foundation" to "Build" after ~2 weeks of consistent training without flares, and to "Progress" after ~8 weeks.
 
 Exercise library ids you may use (only these): ${JSON.stringify(Object.fromEntries(Object.entries(EX).filter(([k])=>k!=="microbreak").map(([k,e])=>[k,{name:e.name,cat:e.cat,default:e.dose}])))}
