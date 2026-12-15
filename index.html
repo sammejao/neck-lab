@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.6";
+const APP_VERSION="10.7";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -951,7 +951,6 @@ const INTAKE=[
   {id:"mood",label:"In the last 2 weeks, how often have you felt down, or had little interest in things?",type:"single",options:[["0","Not at all"],["1","Several days"],["2","More than half the days"],["3","Nearly every day"]]},
   {id:"family",label:"Family history",type:"multi",options:[["migraine","Migraine in the family"],["neck","Neck or back problems"],["none","None I know of"]]}
  ]},
- {title:"Breathing",note:"A short screen to test your breathing theory. Breathe normally, don't try to breathe \"well\". No breath-hold tests: with your MRI finding they aren't worth it.",qs:BREATH_Q},
  {title:"Home tests",note:"Five short tests. Stop any test that brings on a pulsing sound, arm pain, dizziness or a headache, and note that as the result. Skip any you can't do.",qs:[
   {id:"t_rot",label:"Rotation: sit tall, turn your head as far as you comfortably can each way. Compared with the other side, one side is…",hint:"Normal is about chin over shoulder. Neck-driven headaches often come with one clearly stiffer side.",type:"single",options:[["same","About the same"],["right_less","Right is stiffer"],["left_less","Left is stiffer"],["both","Both stiff"]]},
   {id:"t_press",label:"Press: press firmly for 10 s on the muscles just below the skull, each side. Does it bring on your usual headache?",hint:"Reproducing the familiar headache by pressing the upper neck points toward a neck contribution.",type:"single",options:[["yes_r","Yes, right side"],["yes_l","Yes, left side"],["yes_both","Yes, both"],["tender","Tender but not my headache"],["no","No"]]},
@@ -990,9 +989,6 @@ const WEEKLY_Q=[
   {id:"ha_days",label:"Headache days in the last 7 days",type:"number",unit:"days",min:0,max:7},
   {id:"sessions",label:"Sessions done this week (of 4)",type:"number",unit:"sessions",min:0,max:7},
   {id:"office",label:"Office routine",type:"single",options:[["most","Most workdays"],["some","Some days"],["rarely","Rarely"]]},
-  {id:"breath_hand",label:"Breathing: lying on your back, hands on chest and belly, normal breaths. Which moves most?",type:"single",options:[["chest","Chest"],["both","Both"],["belly","Belly / lower ribs"]]},
-  {id:"air_hunger",label:"Days this week with air hunger or lots of sighing",type:"number",unit:"days",min:0,max:7},
-  {id:"breath_rate",label:"Optional: breaths per minute, sitting quietly",type:"number",unit:"/min",min:3,max:40},
   {id:"week_note",label:"Anything that made it better or worse? (optional)",type:"text"}
 ];
 // Causes the user has ruled out; prompts and rules leave them alone.
@@ -1254,7 +1250,6 @@ function viewToday(app){
   ${Store.mode!=="cloud"&&!(typeof GH!=="undefined"&&GH.on())?`<div class="notice warn"><b>${window.NECKLAB_STANDALONE?"Data is saved on this device only.":"Saving only in this browser."}</b><span class="small">${window.NECKLAB_STANDALONE?"Use Export and Import on the Insights tab to move data between devices or into the Claude version.":"Open Neck Lab inside Claude while signed in to keep your data in your account and see it on both phone and computer."}</span></div>`:""}
   ${rf?`<div class="notice bad"><b>You reported warning signs.</b><span class="small">Please get these checked by a doctor before or alongside the plan. <a href="#intake" id="rfEdit">Review answers</a></span></div>`:""}
   ${!S.profile?.intakeDone?`<div class="notice acc"><b>Finish the intake questions</b><span class="small">The plan and analysis are generic until you do.</span><div><button class="btn sm primary" id="doIntake">Start intake</button></div></div>`:""}
-  ${S.profile?.intakeDone&&!S.profile?.intake?.br_hand?`<div class="notice acc"><b>New: 2-minute breathing screen</b><span class="small">A baseline for your breathing theory. The weekly check-in repeats the key parts so the app can see whether your breathing changes, and whether that tracks your neck and headaches.</span><div><button class="btn sm primary" id="doBreath">Do the breathing screen</button></div></div>`:""}
   <div class="grid2">
     <div class="stat"><span class="label">Desk tension, 7 d avg</span><span class="big">${r1(desk7)}</span><span class="small muted">Worst at the computer, 0-10</span></div>
     <div class="stat"><span class="label">Neck tension, 7 d avg</span><span class="big">${r1(neck7)}</span><span class="small muted">${neckPrev!=null&&neck7!=null?(neck7<neckPrev?"Down from ":neck7>neckPrev?"Up from ":"Same as ")+r1(neckPrev)+" the week before":last7.length+" of 7 days logged"}</span></div>
@@ -1552,7 +1547,7 @@ ${EVIDENCE_BRIEF}
 
 The user has ruled these out, do not raise them as causes: ${JSON.stringify(RULED_OUT)}
 Never propose changes that break the user's safety rules (safetyRules). Never propose pulled or loaded neck flexion stretches, inversions or max-effort breath-holding lifts.
-Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose main focuses to weave through sessions and the office warm-up and breaks: forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). He chose to drop breathing exercises; do not add them back (the check-in breathing items are still tracked as data). Keep those themes present, but judge them by his data: the weekly check-in has a breathing screen (breath_hand: chest/mixed/ribs, breath_rate per minute, air_hunger days) to show whether breathing changes and whether that tracks symptoms. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
+Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose main focuses to weave through sessions and the office warm-up and breaks: forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). He chose to drop breathing exercises; do not add them back or breathing questions. Keep those themes present, but judge them by his data: older check-ins may hold breathing screen answers (breath_hand, breath_rate, air_hunger); the user has stopped tracking breathing. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
 Progression: add load or reps when sessions are completed at RPE <=7 without symptom flare (>2 point rise lasting into next day); hold or regress after flares; change one thing at a time so effects can be attributed. Change or swap exercises only when 3-4 weeks of data show no progress, or for a clear scientific reason, and say which. Move from "Foundation" to "Build" after ~2 weeks of consistent training without flares, and to "Progress" after ~8 weeks.
 
 Exercise library ids you may use (only these): ${JSON.stringify(Object.fromEntries(Object.entries(EX).filter(([k])=>k!=="microbreak").map(([k,e])=>[k,{name:e.name,cat:e.cat,default:e.dose}])))}
@@ -2250,7 +2245,7 @@ function viewInsights(app){
   <div class="card"><h2>Headache days per week</h2>${barChart(wk,"ha",7,"Headache days per week")}<p class="small muted">Out of the days you logged that week.</p></div>
   <div class="card"><h2>Average neck tension per week</h2>${barChart(wk,"neck",10,"Average neck tension per week")}</div>
   <div class="card"><h2>Craniovertebral angle</h2><div class="grid2"><div class="stack"><span class="label">Standing</span>${lineChart(cvaS,"Standing CVA","°")}</div><div class="stack"><span class="label">Seated at desk</span>${lineChart(cvaD,"Seated CVA","°")}</div></div></div>
-  ${breathCard()}
+  ${S.profile?.breathBase||S.checkins.some(c=>c.breath_hand)?breathCard():""}
   <div class="card"><h2>What goes with worse days?</h2>
    ${!cor.enoughData?`<p class="small muted">Needs at least 10 logged days (you have ${cor.days}). Keep logging daily.</p>`:cor.res.length?`<div class="tw"><table class="t"><tr><th>When…</th><th>Neck tension</th><th>Headache days</th><th>Days</th></tr>${cor.res.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r1(r.neckYes)} vs ${r1(r.neckNo)}</td><td class="num">${Math.round(r.haYes*100)}% vs ${Math.round(r.haNo*100)}%</td><td class="num">${r.nYes} / ${r.nNo}</td></tr>`).join("")}</table></div><p class="small muted">"Yes" days vs other days. This shows association, not cause, and small numbers mislead. Claude's weekly review weighs these with your other data.</p>`:`<p class="small muted">Not enough variation yet to compare.</p>`}</div>
   <div class="card"><h2>Weekly check-ins</h2>${ck.length?`<div class="tw"><table class="t"><tr><th>Date</th><th>Change</th><th>HA days</th><th>Desk tension</th><th>Sessions</th></tr>${ck.map(c=>`<tr><td>${esc(fmtD(c.date))}</td><td>${esc(({"-3":"Much worse","-2":"Worse","-1":"Little worse","0":"Same","1":"Little better","2":"Better","3":"Much better"})[c.groc]||"–")}</td><td class="num">${c.ha_days??"–"}</td><td class="num">${c.desk_week??"–"}</td><td class="num">${c.sessions??"–"}</td></tr>`).join("")}</table></div>`:`<p class="small muted">None yet.</p>`}</div>
@@ -2275,7 +2270,7 @@ function viewInsights(app){
   $("#doIntake2")&&($("#doIntake2").onclick=()=>{intakeStep=0;go("intake")});
   const ra=$("#runAn");if(ra)ra.onclick=()=>runAnalysis(ra,$("#anOut"));
   $("#redo").onclick=()=>{intakeStep=0;go("intake")};
-  $("#brRedo").onclick=()=>openBreath();
+  $("#brRedo")&&($("#brRedo").onclick=()=>openBreath());
   $("#daily2").onclick=()=>openDaily(daysAgo(1));
   $("#apiSave")&&($("#apiSave").onclick=async()=>{const k=$("#apiKey").value.trim();if(!k)return;setApiKey(k);$("#apiOut").textContent="Checking the key…";
     try{const c=await apiClient();await c.models.retrieve("claude-opus-5-5");toast("API key saved");render()}catch(e){$("#apiOut").textContent=e?.status===401?"That key was rejected. Check it and try again.":"Saved, but couldn't check it right now ("+(e?.message||"no connection")+")."}});
