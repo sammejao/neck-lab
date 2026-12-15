@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.4";
+const APP_VERSION="10.5";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -426,6 +426,10 @@ const PICS={
   copenhagen:{props:["floor","bench_far"],A:{h:[46,104],s:[58,114],e:[58,128],w:[78,128],p:[100,124],k:[126,112],a:[150,100],k2:[118,128],a2:[136,130],f:[60,102]},B:{h:[46,92],s:[58,104],e:[58,128],w:[78,128],p:[100,106],k:[126,102],a:[150,98],k2:[120,108],a2:[148,100],f:[60,90]}},
   cuff_er:{props:["floor","band_side"],A:pose(FRONT,{e2:[114,58],w2:[104,62]}),B:pose(FRONT,{e2:[114,58],w2:[136,58]})},
   superman:{props:["floor"],A:{h:[42,119],s:[58,123],e:[34,126],w:[16,128],p:[104,125],k:[126,127],a:[150,128],f:[42,131]},B:{h:[42,111],s:[58,116],e:[36,110],w:[18,104],p:[104,125],k:[126,120],a:[150,114],f:[44,123]}},
+  neck_rot:{props:["seat"],A:pose(SEATF,{f:[91,40]}),B:pose(SEATF,{f:[109,40]})},
+  side_reach:{props:["floor"],A:FRONT,B:pose(FRONT,{h:[94,21],s:[84,39],s2:[108,36],e2:[114,20],w2:[106,4],e:[84,60],w:[86,79]})},
+  glute_tilt:{props:["floor"],A:pose(STAND,{p:[97,79]}),B:pose(STAND,{p:[102,81],k:[101,105]})},
+  ccf_wall:{props:["floor","door"],A:pose(STAND,{h:[90,20],s:[86,37],e:[87,58],w:[88,78],p:[84,80],k:[88,105],a:[92,130]}),B:pose(STAND,{h:[90,20],s:[86,37],e:[87,58],w:[88,78],p:[84,80],k:[88,105],a:[92,130],f:[100,26]})},
   pullup:{props:["bar"],A:{h:[100,34],s:[88,50],s2:[112,50],e:[84,30],w:[82,10],e2:[116,30],w2:[118,10],p:[100,92],k:[94,112],a:[94,128],k2:[106,112],a2:[106,128],f:[100,34]},B:{h:[100,12],s:[88,28],s2:[112,28],e:[72,22],w:[82,10],e2:[128,22],w2:[118,10],p:[100,70],k:[94,90],a:[94,106],k2:[106,90],a2:[106,106],f:[100,12]}},
   hamstring:{props:["floor","strap"],A:pose(LIE,{e:[74,110],w:[92,100],k:[124,104],a:[146,128]}),B:pose(LIE,{e:[74,106],w:[94,90],k:[112,88],a:[118,62]})}
 };
@@ -725,6 +729,30 @@ const EX={
     why:"Undoes a little of the hip flexion from sitting, for the pelvic tilt you're working on.",
     evidence:"Weaker evidence: stretching changes standing pelvic tilt little or not at all. Cheap to keep in the breaks.",
     progress:"Same-side arm overhead.",regress:"Shorter hold."},
+  phys_sigh:{name:"Slow sighs",cat:"Office",pic:"breath_desk",video:"cyclic sighing breathing",dose:{sets:1,reps:5,rest:0},
+    how:["Sit back, shoulders loose, one hand on the side of the lower ribs.","Breathe in through the nose, then take a short second sniff on top to fill the lower ribs.","Breathe out slowly through the mouth, longer than the in-breath. No pause or hold. 5 breaths."],
+    why:"A different way into slow, lower-rib breathing for the weeks the desk breathing reset gets stale.",
+    evidence:"A randomised study (Balban et al. 2023) found 5 minutes a day of cyclic sighing lowered resting breathing rate and improved mood a little more than mindfulness. Small effect, no neck-pain data.",
+    progress:"Up to 2 minutes.",regress:"3 breaths."},
+  neck_rot:{name:"Neck rotation, easy range",cat:"Office",pic:"neck_rot",video:"active neck rotation exercise seated",dose:{sets:1,reps:5,rest:0,side:true},
+    how:["Sit tall, shoulders down.","Turn the head slowly to look over one shoulder as far as is comfortable, breathe out at the end.","Come back through the middle and turn to the other side. Keep the chin level, no tipping down."],
+    why:"Moves the neck through the range it loses when you hold still at the screen. Rotation, not forward bending, so it keeps within your rules.",
+    evidence:"Active range-of-motion exercise is part of most neck-pain programs; on its own the evidence is weak. Low risk.",
+    progress:"Add a slow chin nod before each turn.",regress:"Smaller range.",
+    caution:"Stop if a turn brings on a pulsing sound, dizziness or arm symptoms."},
+  side_reach:{name:"Standing side reach with breathing",cat:"Office",pic:"side_reach",video:"standing side bend stretch lat",dose:{sets:1,reps:3,rest:0,side:true},
+    how:["Stand, feet hip-width. Reach one arm up and over to the other side.","Hold there for one slow breath, filling the ribs on the stretched side.","Come back up and switch sides."],
+    why:"Opens the side of the ribcage, the sideways rib movement your breathing theory is about.",
+    evidence:"Weaker evidence. A mobility drill, no trial for neck pain.",progress:"Two breaths per side.",regress:"Hand on the hip, smaller lean."},
+  glute_tilt:{name:"Standing pelvic tilts",cat:"Office",pic:"glute_tilt",video:"standing posterior pelvic tilt glute squeeze",dose:{sets:1,reps:10,rest:0},
+    how:["Stand tall, knees soft, hands on the hips.","Squeeze the glutes and tuck the tailbone slightly under, ribs down. Hold 3 s.","Let go to neutral. 10 times."],
+    why:"Practises owning the pelvic position you're working on in the gym, after sitting.",
+    evidence:"Weaker evidence: it trains awareness and the glutes; it won't change standing pelvic tilt by itself.",progress:"5 s holds.",regress:"5 reps."},
+  ccf_wall:{name:"Chin nod against a wall",cat:"Office",pic:"ccf_wall",video:"wall chin tuck exercise",dose:{sets:1,reps:5,hold:5,rest:0},
+    how:["Stand with heels a little from the wall, buttocks, upper back and the back of the head touching it.","Make the small yes nod: the back of the head slides up the wall a little. Side neck muscles stay soft.","Hold 5 s, breathe normally, relax."],
+    why:"A standing version of the chin nod, so the deep neck flexor work changes with the rest of the mix.",
+    evidence:"See the lying chin nod (Jull et al. 2002; Falla et al. 2007).",progress:"10 s holds.",regress:"Smaller nod.",
+    caution:"Small nod only, never pulling the head down."},
   // legacy ids kept so older logs still show names
   hamstring:{name:"Hamstring stretch, lying with a strap",cat:"Stretch",pic:"hamstring",video:"lying hamstring stretch with strap",dose:{sets:2,reps:1,hold:30,side:true},
     how:["Lie on your back, a strap around one foot.","Raise the straight leg until you feel a stretch. Head stays on the floor.","Hold and breathe, then switch legs."],
@@ -734,11 +762,27 @@ const EX={
 const SESSION_IDS=["1","2","3","4"];
 const BLOCKS={"1":"Session 1","2":"Session 2","3":"Session 3","4":"Session 4",cardio:"Cardio",office:"Office",strength:"Strength (old plan)",daily:"Daily (old plan)"};
 const it_=(exId,o)=>({exId,...EX[exId].dose,...(o||{})});
-const PLAN_DESIGN="breath-posture-4";  // bump to rebuild saved plans from defaultPlan (loads kept)
+const PLAN_DESIGN="breath-posture-5";  // bump to rebuild saved plans from defaultPlan (loads kept)
 const W_=(exId,o)=>it_(exId,{warm:true,sets:1,rest:0,...(o||{})});
 // Before-work warm-up: about 12 min, no rest between sets or drills.
 const O_=(exId,o)=>it_(exId,{rest:0,...(o||{})});
 function WARMUP_OFFICE(){return [O_("breath_desk",{sets:2}),O_("shrug_drop"),O_("pull_apart",{sets:2}),O_("wall_slide_off",{sets:2}),O_("ccf_sit",{sets:2,hold:10}),O_("t_rot",{sets:2,reps:6}),O_("hf_stand"),O_("pec_door"),O_("band_raise")]}
+// The office routine changes once a week between three mixes (Monday). Edits to a mix are kept in that mix.
+const OFFICE_MIXES=()=>[
+  {warmup:WARMUP_OFFICE(),breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
+  {warmup:[O_("phys_sigh",{sets:2}),O_("neck_rot",{sets:2}),O_("cuff_er",{sets:2,load:null,unit:"band"}),O_("wall_slide_off",{sets:2}),O_("ccf_wall",{sets:2}),O_("side_reach",{sets:2}),O_("glute_tilt",{sets:2}),O_("band_raise")],
+   breaks:[it_("walk"),it_("phys_sigh"),it_("neck_rot"),it_("side_reach"),it_("glute_tilt"),it_("eyes_far"),it_("band_raise")]},
+  {warmup:[O_("breath_desk",{sets:2}),O_("shrug_drop",{sets:2}),O_("pull_apart",{sets:2}),O_("t_rot",{sets:2,reps:6}),O_("ccf_sit",{sets:2,hold:10}),O_("hf_stand"),O_("pec_door"),O_("band_raise")],
+   breaks:[it_("walk"),it_("breath_desk"),it_("ccf_wall"),it_("pull_apart",{sets:1}),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]}];
+const MIX_EPOCH="2026-12-14";  // a Monday; week 0 = mix 1
+const mixIndex=d=>((Math.floor(dayDiff(weekStart(d||today()),MIX_EPOCH)/7)%3)+3)%3;
+function ensureMixes(P){if(!P?.office||P.office.rot)return;const m=OFFICE_MIXES();m[0]={warmup:P.office.warmup||m[0].warmup,breaks:P.office.breaks||m[0].breaks};P.office.rot={cur:0,sets:m}}
+function rotateOffice(P){
+  if(!P?.office)return false;ensureMixes(P);const r=P.office.rot,i=mixIndex();if(r.cur===i)return false;
+  r.sets[r.cur]={warmup:P.office.warmup,breaks:P.office.breaks};const n=r.sets[i]||OFFICE_MIXES()[i];
+  P.office.warmup=n.warmup;P.office.breaks=n.breaks;r.cur=i;return true;
+}
+const mixLabel=P=>P?.office?.rot?"Mix "+(P.office.rot.cur+1)+" of 3 · changes on Monday":"";
 function officeWarmMin(P){const w=P?.office?.warmup||[];return Math.round(w.reduce((t,i)=>t+exMinutes(i),0)-w.length*0.5)}  // no rests: ~15 s to switch
 function defaultPlan(){
   return {format:2,design:PLAN_DESIGN,version:1,created:today(),phase:"Build",
@@ -752,7 +796,7 @@ function defaultPlan(){
         items:[it_("hip_thrust",{sets:4,reps:8}),it_("bss"),it_("shrug",{sets:3,reps:10}),it_("lat_raise"),it_("side_plank",{hold:45}),it_("copenhagen"),it_("superman"),it_("ccf",{reps:10})]},
       {id:"4",title:"Upper body (vertical) + posture",focus:"Prone Y raises first as activation. Then pull-ups and a half-kneeling press with ribs and pelvis held neutral, rows, face pulls and rotator cuff work, neck isometrics and chin nods with breathing.",
         items:[it_("prone_y",{reps:12}),it_("pullup"),it_("hk_press"),it_("row",{reps:8}),it_("face_pull"),it_("cuff_er"),it_("neck_iso",{reps:6,hold:10}),it_("ccf_breath",{reps:8})]}],
-    office:{warmup:WARMUP_OFFICE(),
+    office:{warmup:WARMUP_OFFICE(),rot:{cur:0,sets:OFFICE_MIXES()},
       breaks:[it_("walk"),it_("breath_desk"),it_("wall_slide_off"),it_("pec_door"),it_("hf_stand"),it_("shrug_drop",{reps:5}),it_("eyes_far"),it_("band_raise")]},
     cardio:it_("cardio"),
     log:[{date:today(),text:"New plan: Sessions 1-4 (max 45 min each) with breathing, posture and shoulder-blade work in every warm-up, plus an office routine."}]};
@@ -765,6 +809,10 @@ function migratePlan(old){
   (old?.items||[]).forEach(take);(old?.sessions||[]).forEach(s=>(s.items||[]).forEach(take));
   for(const s of P.sessions)for(const i of s.items)if(loads[i.exId])Object.assign(i,loads[i.exId]);
   P.version=(old?.version||0)+1;P.created=old?.created||today();
+  if(old?.format===2&&old.design==="breath-posture-4"){
+    const K=JSON.parse(JSON.stringify(old));K.design=PLAN_DESIGN;K.version=(old.version||0)+1;if(K.office)delete K.office.rot;ensureMixes(K);
+    K.log=[...(old.log||[]),{date:today(),text:"Office warm-up and breaks now rotate between three mixes, changing each Monday, as you asked. Your current routine is mix 1; mixes 2 and 3 add slow sighs, neck rotation, band external rotation, chin nods against a wall, side reaches and standing pelvic tilts. The 2-min band raise and walk breaks stay every week."}];
+    return K}
   if(old?.format===2&&old.design==="breath-posture-3"){P.phase=old.phase||P.phase;if(old.phaseNote)P.phaseNote=old.phaseNote;if(old.office)P.office=old.office;if(old.cardio)P.cardio=old.cardio;
     P.log=[...(old.log||[]),{date:today(),text:"Added, as you asked, twice a week: rotator cuff external rotation and face pulls to the throat (Sessions 2 and 4, slow 3-4 s lowering), Supermans 2 × 15 with a hold on the last rep (Sessions 1 and 3). Reverse flys dropped from Session 4 to keep it under 45 min (face pulls cover the rear shoulders). Prone Y raises moved to the start of Sessions 2 and 4 as activation, with a slow lowering. Weights carried over."}]}
   else if(old?.format===2&&old.design==="breath-posture-2"){P.phase=old.phase||P.phase;
@@ -1182,6 +1230,7 @@ function warmMain(items,fn){const w=items.filter(i=>i.warm),m=items.filter(i=>!i
   return w.length?`<span class="label">Warm-up · breathing and posture, no rest, ≈ ${Math.round(w.reduce((t,i)=>t+exMinutes(i),0))} min</span>${fn(w)}<span class="label">Main work</span>${fn(m)}`:fn(m)}
 function exChip(it){const ex=EX[it.exId];if(!ex)return "";return `<button class="exchip" data-exinfo="${it.exId}" aria-label="Show ${esc(ex.name)}">${figSVG(ex.pic)}<span>${esc(ex.name)}</span><span class="dose">${esc(doseText(it))}</span></button>`}
 function viewToday(app){
+  if(rotateOffice(S.plan))saveDoc("plan",S.plan);
   const t=today();const dl=S.daily.find(d=>d.id==="d"+t);const logged=dl&&(dl.neck!=null||dl.ha!=null);
   const rf=S.profile?.redflags?.length;
   const lc=lastCheckin();const due=!lc||dayDiff(t,lc.date)>=7;
@@ -1204,7 +1253,7 @@ function viewToday(app){
     <div class="stat"><span class="label">Neck tension, 7 d avg</span><span class="big">${r1(neck7)}</span><span class="small muted">${neckPrev!=null&&neck7!=null?(neck7<neckPrev?"Down from ":neck7>neckPrev?"Up from ":"Same as ")+r1(neckPrev)+" the week before":last7.length+" of 7 days logged"}</span></div>
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
-  <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">Workdays</span></div>
+  <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">${esc(mixLabel(S.plan)||"Workdays")}</span></div>
     <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
     ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.breaks} break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
@@ -1407,10 +1456,11 @@ function setList(P,sid,arr){
 }
 const SID_NAME=sid=>sid==="office_warmup"?"Office warm-up":sid==="office_breaks"?"Office breaks":sid==="cardio"?"Cardio":"Session "+sid;
 function viewPlan(app){
+  if(rotateOffice(S.plan))saveDoc("plan",S.plan);
   const P=S.plan;
   const lastRev=[...S.reviews].sort((a,b)=>b.ts-a.ts)[0];
   const groups=[...P.sessions.map(s=>({sid:s.id,title:"Session "+s.id,sub:s.title+" · ≈ "+sessionMinutes(s)+" min",note:s.focus,items:s.items,over:sessionMinutes(s)>45})),
-    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about "+officeWarmMin(P)+" min, no rest between drills",items:P.office.warmup},
+    {sid:"office_warmup",title:"Office warm-up",sub:"Before you start work, about "+officeWarmMin(P)+" min, no rest between drills"+(P.office.rot?" · "+mixLabel(P):""),items:P.office.warmup},
     {sid:"office_breaks",title:"Office breaks",sub:"Every 30-45 min, pick 1-2",items:P.office.breaks},
     ...(P.cardio?[{sid:"cardio",title:"Cardio",sub:"Optional, on other days",items:[P.cardio]}]:[])];
   app.innerHTML=`<div class="stack"><span class="label">Version ${P.version} · ${esc(P.phase)}</span><h1>Your plan</h1><p class="muted">${esc(P.phaseNote||"")}</p></div>
