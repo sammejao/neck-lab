@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.7";
+const APP_VERSION="10.7.1";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1258,7 +1258,7 @@ function viewToday(app){
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">${esc(mixLabel(S.plan)||"Workdays")}</span></div>
     <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
-    ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.breaks} break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
+    ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.lunch?`lunch ${esc(d.lunch.start)}–${esc(d.lunch.end)}, `:""}${d.breaks} other break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
     <div class="row between"><span><b>Breaks</b> <span class="small muted">every 30-45 min, 2-3 min</span></span><span class="row" style="gap:6px"><span class="num">${off.office_breaks||0}</span><button class="btn sm" id="offB">+1 break</button></span></div>
     <div class="exgrid">${(S.plan?.office?.breaks||[]).map(exChip).join("")}</div>
   </div>

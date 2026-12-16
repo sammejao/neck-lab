@@ -116,6 +116,27 @@ def test_today_lines_and_arrival_hook():
     print("ok test_today_lines_and_arrival_hook")
 
 
+def test_lunch():
+    c4 = dict(cfg); clk = {"t": dt.datetime(2026, 12, 16, 8, 0).timestamp()}; idl = {"s": 9 * 3600}
+    t4 = core.Tracker(c4, now=lambda: clk["t"], idle=lambda: idl["s"])
+    def go(minutes, active):
+        for _ in range(minutes * 12):
+            clk["t"] += 5
+            idl["s"] = 1 if active else idl["s"] + 5
+            r = t4.tick()
+            if r: t4.answer(r["kind"], "done")
+    seen = []
+    t4.on_lunch = lambda a, b: seen.append((a, b))
+    go(60, True); go(5, False); go(170, True)   # 08:00-09:00, short break, work to ~11:55
+    idl["s"] = 0; go(80, False)                  # lunch, mouse untouched 80 min
+    go(60, True)
+    t4.flush()
+    s4 = core.summarize(core.load_day("2026-12-16"))
+    print("lunch:", s4["lunch"], "breaks:", s4["breaks"], core.today_lines(t4))
+    assert s4["lunch"] and s4["lunch"]["min"] >= 78 and s4["breaks"] == 1 and len(seen) == 1
+    assert s4["arrival"] == "08:00"
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

@@ -62,6 +62,7 @@ class App:
         self.today_win = None
         self.push_now = threading.Event()
         self.tr.on_arrive = self.arrived
+        self.tr.on_lunch = lambda a, b: self.notify(f"Lunch registered {core.hhmm(a)}–{core.hhmm(b)}. Welcome back.")
         try:
             core.serve(self.cfg, self.tr)
         except OSError as e:
@@ -322,6 +323,8 @@ class App:
         t = self.tr
         if not t.at_desk:
             return "Away"
+        if t.away_since:
+            return "Away since " + core.hhmm(t.away_since)
         mins = round((time.time() - (t.work_since or time.time())) / 60)
         return f"{'Standing' if t.position == 'stand' else 'Sitting'} · {mins} min since break"
 

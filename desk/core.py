@@ -16,6 +16,8 @@ DEFAULTS = {
     "snooze_min": 10,
     "natural_break_min": 2,       # no mouse/keyboard for this long counts as a break
     "arrival_gap_hours": 3,
+    "lunch_window": [10.5, 14.5],   # a long break that starts between these hours is lunch
+    "lunch_min": 30,              # minutes away that count as lunch rather than a short break
     "auto_update": True,          # fetch a newer helper from GitHub once a day and restart
     "day_start_hour": 4,          # activity before this hour belongs to the night before, not your arrival       # activity after this long away counts as arriving
     "workday": [6, 20],           # only remind between these hours
@@ -104,6 +106,16 @@ def hhmm(ts):
     return dt.datetime.fromtimestamp(ts).strftime("%H:%M")
 
 
+def is_lunch(e, cfg=None):
+    """A break of lunch_min or more that started inside the lunch window."""
+    if "lunch" in e:
+        return bool(e["lunch"])
+    cfg = cfg or DEFAULTS
+    start = dt.datetime.fromtimestamp(e["ts"] - e.get("dur", 0))
+    h = start.hour + start.minute / 60
+    return e.get("dur", 0) >= cfg["lunch_min"] * 60 and cfg["lunch_window"][0] <= h < cfg["lunch_window"][1]
+
+
 def summarize(d):
     """Turn one day's raw log into the summary the app shows and Claude reads."""
     ev = d.get("events", [])
@@ -119,8 +131,12 @@ def summarize(d):
     s["sit_min"] = sum(1 for m in active if mins[m].get("p") == "sit")
     s["stand_min"] = sum(1 for m in active if mins[m].get("p") == "stand")
     breaks = [e for e in ev if e["t"] == "break_end"]
-    s["breaks"] = len(breaks)
-    s["break_min"] = round(sum(e.get("dur", 0) for e in breaks) / 60, 1)
+    lunch = next((e for e in breaks if is_lunch(e)), None)
+    short = [e for e in breaks if e is not lunch]
+    s["breaks"] = len(short)
+    s["break_min"] = round(sum(e.get("dur", 0) for e in short) / 60, 1)
+    s["lunch"] = {"start": hhmm(lunch["ts"] - lunch.get("dur", 0)), "end": hhmm(lunch["ts"]),
+                  "min": round(lunch.get("dur", 0) / 60)} if lunch else None
     # longest stretch of active minutes without a break
     # A gap of 2+ minutes in activity, or a logged break, ends a stretch.
     break_mins = {hhmm(e["ts"]) for e in breaks}
@@ -204,6 +220,9 @@ def today_lines(tracker, now=None):
     lines.append(f"At the desk {h} h {m:02d} min" + (f" · standing {s['stand_min']} min" if s["stand_min"] else ""))
     if tracker.at_desk and tracker.work_since:
         lines.append(f"Since last break: {round((now - tracker.work_since) / 60)} min")
+    if s.get("lunch"):
+        L = s["lunch"]
+        lines.append(f"Lunch {L['start']}–{L['end']} ({L['min']} min)")
     lines.append(f"Breaks: {s['breaks']}" + (f" ({s['break_min']:g} min)" if s["breaks"] else "") + f" · longest stretch {s['longest_stretch_min']} min")
     r = s["reminders"]
     shown = sum(v["shown"] for v in r.values())
@@ -239,6 +258,7 @@ class Tracker:
         self.still_streak = 0
         self.down_streak = 0
         self.cooldown_until = 0
+        self.on_lunch = None           # called with (start, end) when a lunch break ends
         self.on_arrive = None          # called with the time when an arrival is registered
 
     # -- log helpers --
@@ -335,7 +355,14 @@ class Tracker:
             if self.away_since is not None:
                 dur = ts - idle - self.away_since
                 if dur >= cfg["natural_break_min"] * 60:
-                    self.event("break_end", dur=round(dur), natural=True)
+                    e = {"t": "break_end", "ts": ts, "dur": round(dur)}
+                    lunch = is_lunch(e, cfg) and not any(x["t"] == "break_end" and x.get("lunch") for x in self.log["events"])
+                    self.event("break_end", dur=round(dur), natural=True, lunch=lunch)
+                    if lunch and self.on_lunch:
+                        try:
+                            self.on_lunch(ts - dur, ts)
+                        except Exception as ex:
+                            print("on_lunch:", ex)
                     self.work_since = ts - idle
                 self.away_since = None
             self.at_desk = True
