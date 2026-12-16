@@ -41,7 +41,7 @@ def break_ideas(today=None):
 
 
 TEXT = {
-    "arrive": ("Good morning", "Start with the warm-up before work (about 15 minutes, no rests). Open Neck Lab from the tray to see today's exercises.", "Done", "Later"),
+    "arrive": ("Good morning", "Morning check-in: meditation, warm-up, sleep, phone away, distractions. It takes 30 seconds in Neck Lab.", "Open check-in", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
     "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
     "still": ("You've been very still", "About 20 minutes without moving much. No posture is wrong, staying in one is the problem. Roll the shoulders, lean back, shift your weight or stand for a minute.", "Moved", "Snooze 20 min"),
@@ -168,6 +168,8 @@ class App:
         def press(ans):
             self.tr.answer(kind, ans)
             self.close_popup()
+            if kind == "arrive" and ans == "done":
+                webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])
         tk.Button(row, text=ok, command=lambda: press("done"), bg=ACCENT, fg="white", relief="flat", padx=12, pady=4).pack(side="left")
         tk.Button(row, text=later, command=lambda: press("snoozed"), relief="flat", padx=10, pady=4).pack(side="left", padx=6)
         if kind in ("break", "position"):

@@ -297,7 +297,7 @@ class Tracker:
         elif kind in ("posture", "still", "head_down"):
             self.snooze_until["posture"] = ts + 20 * 60
         elif kind == "arrive" and answer == "done":
-            self.event("warmup")
+            self.event("checkin_opened")
 
     def set_position(self, pos):
         if pos != self.position:

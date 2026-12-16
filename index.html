@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.7.1";
+const APP_VERSION="10.8";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1255,6 +1255,7 @@ function viewToday(app){
     <div class="stat"><span class="label">Neck tension, 7 d avg</span><span class="big">${r1(neck7)}</span><span class="small muted">${neckPrev!=null&&neck7!=null?(neck7<neckPrev?"Down from ":neck7>neckPrev?"Up from ":"Same as ")+r1(neckPrev)+" the week before":last7.length+" of 7 days logged"}</span></div>
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
+  ${morningCard(dl)}
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">${esc(mixLabel(S.plan)||"Workdays")}</span></div>
     <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
@@ -1281,10 +1282,69 @@ function viewToday(app){
   $("#doIntake")&&($("#doIntake").onclick=()=>{intakeStep=0;go("intake")});
   $("#rfEdit")&&($("#rfEdit").onclick=e=>{e.preventDefault();intakeStep=0;go("intake")});
   $("#doCheck")&&($("#doCheck").onclick=openCheckin);
+  bindMorning(dl);
   $("#offW")&&($("#offW").onclick=()=>officeTap("warmup"));
   $("#offB").onclick=()=>officeTap("break");
   $$("[data-start]").forEach(b=>b.onclick=()=>{logBlock=b.dataset.start;go("log")});
   bindExInfo(app);
+}
+/* ---------- morning check-in (at the office) ---------- */
+// Saved in the day's daily log as d.morning, so it syncs with everything else.
+function medStreak(){
+  const byDate={};for(const d of S.daily)if(d.morning)byDate[d.date]=d.morning;
+  const day=new Date();let n=0;
+  if(!byDate[today()]?.med)day.setDate(day.getDate()-1);   // today not done yet doesn't break it
+  for(let i=0;i<400;i++){const k=dstr(day),m=byDate[k],wd=day.getDay();
+    if(m?.med)n++;else if(!(wd===0||wd===6)||m)break;     // weekends without a check-in are skipped
+    day.setDate(day.getDate()-1)}
+  return n;
+}
+function medBest(){
+  const dates=S.daily.filter(d=>d.morning?.med).map(d=>d.date).sort();let best=0,cur=0,prev=null;
+  for(const k of dates){if(prev){const p=parseD(prev);p.setDate(p.getDate()+1);let gapOk=true;
+      while(dstr(p)!==k){const wd=p.getDay();if(wd!==0&&wd!==6){gapOk=false;break}p.setDate(p.getDate()+1)}
+      cur=gapOk?cur+1:1}else cur=1;best=Math.max(best,cur);prev=k}
+  return best;
+}
+let morningEdit=false;
+function morningCard(dl){
+  const m=dl?.morning;const streak=medStreak(),best=medBest();
+  const lastD=[...S.daily].filter(d=>d.morning?.distract&&d.date<today()).sort((a,b)=>b.date<a.date?-1:1)[0];
+  const streakTxt=`<span class="pill ${streak?"good":""}">Meditation streak: ${streak} day${streak===1?"":"s"}</span>`;
+  if(m&&!morningEdit){
+    const tick=(v,t)=>`<span class="pill ${v?"good":"warn"}">${v?"✓":"✗"} ${t}</span>`;
+    return `<div class="card"><div class="row between"><h2>Morning check-in</h2>${streakTxt}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${tick(m.med,"Meditation"+(m.med_min?" "+m.med_min+" min":""))}${tick(m.warmup,"Warm-up")}${tick(m.phone,"Phone away")}<span class="pill">Sleep ${m.sleep_h??"–"} h</span></div>
+      ${m.distract?`<p class="small"><b>Distractions to remove:</b> ${esc(m.distract)}</p>`:""}
+      <p class="small muted">Checked in at ${esc(m.time||"–")}.${best>streak?` Best streak ${best} days.`:""}</p>
+      <div><button class="btn sm" id="mEdit">Edit</button></div></div>`;
+  }
+  const v=m||{};
+  const box=(id,label,on)=>`<label class="row" style="gap:10px;flex-wrap:nowrap"><input type="checkbox" id="${id}" ${on?"checked":""} style="width:22px;height:22px;flex:none"><span>${label}</span></label>`;
+  return `<div class="card"><div class="row between"><h2>Morning check-in</h2>${streakTxt}</div>
+    <p class="small muted">When you get to the office. 30 seconds.</p>
+    <div class="stack" style="gap:10px">
+      <div class="row" style="gap:10px;flex-wrap:nowrap">${box("mMed","Meditated",v.med)}<input id="mMedMin" type="number" inputmode="numeric" min="0" max="120" placeholder="min" value="${v.med_min??""}" style="width:70px"></div>
+      ${box("mWarm","Warm-up done",v.warmup??dl?.office_warmup)}
+      <label class="row" style="gap:10px;flex-wrap:nowrap"><span>Hours of sleep last night</span><input id="mSleep" type="number" inputmode="decimal" step="0.25" min="0" max="14" value="${v.sleep_h??dl?.sleep_h??""}" style="width:80px"></label>
+      ${box("mPhone","Phone put away",v.phone)}
+      <label class="stack" style="gap:4px"><span>Distractions I can get rid of today</span><input id="mDist" type="text" placeholder="e.g. mail notifications, second screen with chat" value="${esc(v.distract||"")}"></label>
+      ${lastD&&!v.distract?`<span class="small muted">Last time: ${esc(lastD.morning.distract)}</span>`:""}
+      <div><button class="btn primary" id="mSave">Save check-in</button></div>
+    </div></div>`;
+}
+function bindMorning(dl){
+  $("#mEdit")&&($("#mEdit").onclick=()=>{morningEdit=true;render()});
+  $("#mSave")&&($("#mSave").onclick=async()=>{
+    const t=today();const d={...(S.daily.find(x=>x.id==="d"+t)||{date:t,id:"d"+t})};
+    const num=id=>{const v=$(id).value;return v===""?null:+v};
+    const old=d.morning||{};
+    d.morning={med:$("#mMed").checked,med_min:num("#mMedMin"),warmup:$("#mWarm").checked,sleep_h:num("#mSleep"),phone:$("#mPhone").checked,
+      distract:$("#mDist").value.trim(),time:old.time||new Date().toTimeString().slice(0,5),ts:Date.now()};
+    if(d.morning.warmup)d.office_warmup=true;
+    if(d.morning.sleep_h!=null)d.sleep_h=d.morning.sleep_h;
+    morningEdit=false;await save("daily",d);
+    const st=medStreak();toast(d.morning.med?`Checked in. Meditation streak: ${st} day${st===1?"":"s"}`:"Checked in");render()});
 }
 async function officeTap(kind){
   const t=today();const d={...(S.daily.find(x=>x.id==="d"+t)||{date:t,id:"d"+t})};
@@ -2189,6 +2249,8 @@ function correlations(){
     ["Stress 6 or more",x=>x.stress!=null?x.stress>=6:null],
     ["Screens over 8 h",x=>x.screen_h!=null?x.screen_h>8:null],
     ["Few screen breaks",x=>x.breaks?x.breaks==="no":null],
+    ["Meditated that morning",x=>x.morning?!!x.morning.med:null],
+    ["Phone put away that morning",x=>x.morning?!!x.morning.phone:null],
     ["Office warm-up done",x=>x.office_warmup!=null||x.desk!=null?!!x.office_warmup:null],
     ["4+ office breaks",x=>x.office_breaks!=null||x.desk!=null?(x.office_breaks||0)>=4:null],
     ["Stood at the computer",x=>x.desk_pos&&x.desk_pos!=="none"?x.desk_pos==="stand":null],

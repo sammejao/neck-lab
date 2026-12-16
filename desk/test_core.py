@@ -34,7 +34,7 @@ s = core.summarize(core.load_day("2026-12-10"))
 print("prompts:", shown)
 print({k: s[k] for k in ["arrival", "active_min", "sit_min", "stand_min", "breaks", "break_min", "longest_stretch_min", "warmup_done"]})
 print("reminders:", s["reminders"]); print("posture:", s["posture"]); print("timeline keys:", list(s["timeline"])[:4])
-assert s["arrival"] == "08:10" and s["breaks"] >= 1 and s["warmup_done"]
+assert s["arrival"] == "08:10" and s["breaks"] >= 1
 assert any(k == "posture" for _, k in shown)
 # posture math with fake landmarks
 L = lambda x, y: types.SimpleNamespace(x=x, y=y, visibility=0.9)
