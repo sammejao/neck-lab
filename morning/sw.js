@@ -1,5 +1,5 @@
 // Morning Check-in service worker: opens offline, and picks up new versions on the next online launch.
-const CACHE="checkin-v2";
+const CACHE="checkin-v3";
 const SHELL=["./","./index.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("checkin-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
