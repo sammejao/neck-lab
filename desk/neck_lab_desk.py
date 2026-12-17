@@ -42,6 +42,7 @@ def break_ideas(today=None):
 
 TEXT = {
     "arrive": ("Good morning", "Morning check-in: meditation, warm-up, sleep, phone away, distractions. It takes 30 seconds in Neck Lab.", "Open check-in", "Later"),
+    "lunch": ("Welcome back from lunch", "After-lunch check-in: did you move, how's the neck, phone away again, one focus for the afternoon. 20 seconds.", "Open check-in", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
     "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
     "still": ("You've been very still", "About 20 minutes without moving much. No posture is wrong, staying in one is the problem. Roll the shoulders, lean back, shift your weight or stand for a minute.", "Moved", "Snooze 20 min"),
@@ -62,7 +63,7 @@ class App:
         self.today_win = None
         self.push_now = threading.Event()
         self.tr.on_arrive = self.arrived
-        self.tr.on_lunch = lambda a, b: self.notify(f"Lunch registered {core.hhmm(a)}–{core.hhmm(b)}. Welcome back.")
+        self.tr.on_lunch = self.lunch_back
         try:
             core.serve(self.cfg, self.tr)
         except OSError as e:
@@ -109,8 +110,18 @@ class App:
 
     def arrived(self, ts):
         """Confirm the arrival right away and send it to the phone within a minute."""
-        self.notify("Arrival registered at " + core.hhmm(ts) + ". Have a good day.")
+        self.notify("Arrival registered at " + core.hhmm(ts) + ". Time for your morning check-in.")
         threading.Timer(30, self.push_now.set).start()
+
+    def lunch_back(self, start, end):
+        """After lunch: a notification plus a pop-up that opens the after-lunch check-in."""
+        self.notify(f"Lunch registered {core.hhmm(start)}–{core.hhmm(end)}. Quick check-in?")
+        self.ui.put(lambda: self.show({"kind": "lunch"}))
+        threading.Timer(30, self.push_now.set).start()
+
+    def open_checkin(self):
+        url = (self.cfg.get("app_url") or core.DEFAULTS["app_url"]).split("#")[0]
+        webbrowser.open(url + "#today")
 
     # ---------- updates ----------
     def update_loop(self):
@@ -168,8 +179,8 @@ class App:
         def press(ans):
             self.tr.answer(kind, ans)
             self.close_popup()
-            if kind == "arrive" and ans == "done":
-                webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])
+            if kind in ("arrive", "lunch") and ans == "done":
+                self.open_checkin()
         tk.Button(row, text=ok, command=lambda: press("done"), bg=ACCENT, fg="white", relief="flat", padx=12, pady=4).pack(side="left")
         tk.Button(row, text=later, command=lambda: press("snoozed"), relief="flat", padx=10, pady=4).pack(side="left", padx=6)
         if kind in ("break", "position"):

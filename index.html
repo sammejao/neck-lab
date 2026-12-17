@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.8";
+const APP_VERSION="10.9";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1256,6 +1256,7 @@ function viewToday(app){
     <div class="stat"><span class="label">Sessions this week</span><span class="big">${wk.length}<span class="muted" style="font-size:1rem"> / 4</span></span><span class="small muted">Headache days, 7 d: ${last7.length?haDays:"–"}</span></div>
   </div>
   ${morningCard(dl)}
+  ${lunchCard(dl)}
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">${esc(mixLabel(S.plan)||"Workdays")}</span></div>
     <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
@@ -1282,7 +1283,7 @@ function viewToday(app){
   $("#doIntake")&&($("#doIntake").onclick=()=>{intakeStep=0;go("intake")});
   $("#rfEdit")&&($("#rfEdit").onclick=e=>{e.preventDefault();intakeStep=0;go("intake")});
   $("#doCheck")&&($("#doCheck").onclick=openCheckin);
-  bindMorning(dl);
+  bindMorning(dl);bindLunch(dl);
   $("#offW")&&($("#offW").onclick=()=>officeTap("warmup"));
   $("#offB").onclick=()=>officeTap("break");
   $$("[data-start]").forEach(b=>b.onclick=()=>{logBlock=b.dataset.start;go("log")});
@@ -1345,6 +1346,44 @@ function bindMorning(dl){
     if(d.morning.sleep_h!=null)d.sleep_h=d.morning.sleep_h;
     morningEdit=false;await save("daily",d);
     const st=medStreak();toast(d.morning.med?`Checked in. Meditation streak: ${st} day${st===1?"":"s"}`:"Checked in");render()});
+}
+/* ---------- after-lunch check-in ---------- */
+// Shown from 11:00 (or once the desk helper has seen lunch). Saved as daily.lunch_ci.
+let lunchEdit=false;
+function lunchCard(dl){
+  const desk=(S.desk||[]).find(x=>x.date===today());
+  if(new Date().getHours()<11&&!desk?.lunch&&!dl?.lunch_ci)return "";
+  const m=dl?.lunch_ci;const ln=desk?.lunch?` Lunch ${esc(desk.lunch.start)}–${esc(desk.lunch.end)}.`:"";
+  if(m&&!lunchEdit){
+    const tick=(v,t)=>`<span class="pill ${v?"good":"warn"}">${v?"✓":"✗"} ${t}</span>`;
+    return `<div class="card"><div class="row between"><h2>After lunch</h2><span class="pill good">Done ${esc(m.time||"")}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${tick(m.moved,"Moved at lunch")}${tick(m.phone,"Phone away")}<span class="pill">Neck ${m.neck??"–"}/10</span><span class="pill">Energy ${m.energy??"–"}/10</span></div>
+      ${m.focus?`<p class="small"><b>Afternoon focus:</b> ${esc(m.focus)}</p>`:""}
+      <div><button class="btn sm" id="lEdit">Edit</button></div></div>`;
+  }
+  const v=m||{};
+  const box=(id,label,on)=>`<label class="row" style="gap:10px;flex-wrap:nowrap"><input type="checkbox" id="${id}" ${on?"checked":""} style="width:22px;height:22px;flex:none"><span>${label}</span></label>`;
+  const num=(id,label,val)=>`<label class="row" style="gap:10px;flex-wrap:nowrap"><span>${label}</span><input id="${id}" type="number" inputmode="numeric" min="0" max="10" value="${val??""}" style="width:70px"></label>`;
+  return `<div class="card"><div class="row between"><h2>After lunch</h2><span class="pill acc">20 s</span></div>
+    <p class="small muted">When you're back at the desk.${ln}</p>
+    <div class="stack" style="gap:10px">
+      ${box("lMoved","Walked or moved during lunch",v.moved)}
+      ${num("lNeck","Neck tension now, 0-10",v.neck)}
+      ${num("lEnergy","Energy, 0-10",v.energy)}
+      ${box("lPhone","Phone away again",v.phone)}
+      <label class="stack" style="gap:4px"><span>One focus for the afternoon</span><input id="lFocus" type="text" value="${esc(v.focus||"")}"></label>
+      <div><button class="btn primary" id="lSave">Save</button></div>
+    </div></div>`;
+}
+function bindLunch(dl){
+  $("#lEdit")&&($("#lEdit").onclick=()=>{lunchEdit=true;render()});
+  $("#lSave")&&($("#lSave").onclick=async()=>{
+    const t=today();const d={...(S.daily.find(x=>x.id==="d"+t)||{date:t,id:"d"+t})};
+    const num=id=>{const v=$(id).value;return v===""?null:Math.max(0,Math.min(10,+v))};
+    const old=d.lunch_ci||{};
+    d.lunch_ci={moved:$("#lMoved").checked,neck:num("#lNeck"),energy:num("#lEnergy"),phone:$("#lPhone").checked,focus:$("#lFocus").value.trim(),
+      time:old.time||new Date().toTimeString().slice(0,5),ts:Date.now()};
+    lunchEdit=false;await save("daily",d);toast("After-lunch check-in saved");render()});
 }
 async function officeTap(kind){
   const t=today();const d={...(S.daily.find(x=>x.id==="d"+t)||{date:t,id:"d"+t})};
@@ -2251,6 +2290,7 @@ function correlations(){
     ["Few screen breaks",x=>x.breaks?x.breaks==="no":null],
     ["Meditated that morning",x=>x.morning?!!x.morning.med:null],
     ["Phone put away that morning",x=>x.morning?!!x.morning.phone:null],
+    ["Moved at lunch",x=>x.lunch_ci?!!x.lunch_ci.moved:null],
     ["Office warm-up done",x=>x.office_warmup!=null||x.desk!=null?!!x.office_warmup:null],
     ["4+ office breaks",x=>x.office_breaks!=null||x.desk!=null?(x.office_breaks||0)>=4:null],
     ["Stood at the computer",x=>x.desk_pos&&x.desk_pos!=="none"?x.desk_pos==="stand":null],
