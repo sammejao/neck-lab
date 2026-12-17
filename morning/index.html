@@ -232,6 +232,10 @@ nav svg{width:24px;height:24px}
       <div class="row"><div class="txt"><span class="t">Your name</span><br><span class="h">Used in the greeting</span><input id="name" class="namefield" maxlength="30" style="margin-top:8px" placeholder="Optional"></div></div>
       <div class="row"><div class="txt"><span class="t">Weekends don't break the streak</span><br><span class="h">Skip Saturday and Sunday unless you meditated</span></div><button class="toggle" id="wkskip" aria-pressed="true" aria-label="Weekends don't break the streak"></button></div>
     </div>
+    <h2>Reminder helper</h2>
+    <div class="card">
+      <div class="row"><div class="txt"><span class="t">Talk to the helper on this computer</span><br><span class="h">Turns on by itself when you open the app from the tray helper. Lets it stop reminding once you've checked in or out.</span></div><button class="toggle" id="helpertg" aria-pressed="false" aria-label="Talk to the helper on this computer"></button></div>
+    </div>
     <h2>Backup</h2>
     <div class="card">
       <div class="row"><div class="txt"><span class="h">Your check-ins are saved only in this app on this device. Save a backup file now and then, or to move to a new phone.</span></div></div>
@@ -250,7 +254,7 @@ nav svg{width:24px;height:24px}
 
 <script>
 "use strict";
-const VERSION="1.2";
+const VERSION="1.3";
 const KEY="morning-checkin:v1";
 const SUGGEST=["Email open","Chat notifications","Phone on the desk","Extra browser tabs","Noise (use headphones)","Messy desk","Smartwatch alerts","News sites"];
 
@@ -347,7 +351,7 @@ const fmtH=h=>(Math.round(h*10)/10).toString().replace(/\.0$/,"")+" h";
 
 let flashT;
 function flash(msg){$("#status").textContent=msg;clearTimeout(flashT);flashT=setTimeout(()=>$("#status").textContent="",2500)}
-function save(){const e=ensure();e.at=new Date().toISOString();if(persist())flash("Saved");renderToday()}
+function save(){const e=ensure();e.at=new Date().toISOString();if(persist())flash("Saved");renderToday();reportHelper()}
 
 document.querySelectorAll(".tap").forEach(b=>b.addEventListener("click",()=>{const e=ensure();const k=b.dataset.k;e[k]=!e[k];save()}));
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{
@@ -379,7 +383,7 @@ function renderLater(){
     $("#intro").textContent=due?"Time for your check-in.":"Studying first? No problem.";
     box.innerHTML=`<div class="t">${due?"Your check-in was set for "+fmtT(at):"Check-in moved to "+fmtT(at)}</div><div class="h" style="color:var(--muted);font-size:14px">${due?"Tick things off below whenever you're ready.":"Your streak is safe as long as you meditate some time today."}</div><div class="opts">${due?"":'<button class="pri" id="cal">Add a reminder</button>'}<button id="lcancel">${due?"Hide":"Cancel"}</button></div>`;
     const c=$("#cal");if(c)c.onclick=()=>calendar(at);
-    $("#lcancel").onclick=()=>{db.later=null;persist();renderToday()};
+    $("#lcancel").onclick=()=>{db.later=null;persist();renderToday();reportHelper()};
     return;
   }
   box.className="card later";
@@ -390,7 +394,7 @@ function renderLater(){
 }
 function setLater(t){
   if(keyOf(t)!==todayKey){banner("Pick a time later today.");return}
-  db.later={day:todayKey,at:t.toISOString()};persist();renderToday();armLater();
+  db.later={day:todayKey,at:t.toISOString()};persist();renderToday();armLater();reportHelper();
   if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
 }
 // A calendar event with an alert: the one reminder that fires even when the app is closed, on any phone.
@@ -417,7 +421,7 @@ document.querySelectorAll(".scale").forEach(sc=>{for(let i=1;i<=10;i++){const b=
 function outOf(){const e=ensure();if(!e.out)e.out={perf:null,focus:null,played:null,at:null};return e.out}
 function lastPlayed(){const ks=Object.keys(db.entries).filter(k=>k!==todayKey).sort().reverse();for(const k of ks){const o=db.entries[k].out;if(o&&o.played!=null)return o.played}return 4}
 document.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>{const o=outOf();o.played=o.played==null?lastPlayed():Math.min(16,Math.max(0,o.played+parseFloat(b.dataset.play)));saveOut()}));
-function saveOut(){const o=outOf();o.at=new Date().toISOString();persist();renderOut()}
+function saveOut(){const o=outOf();o.at=new Date().toISOString();persist();renderOut();reportHelper()}
 function renderOut(){
   $("#outdate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
   const e=entry(),o=(e&&e.out)||{};
@@ -460,6 +464,17 @@ function renderCharts(){
   }
 }
 
+// ---------- reminder helper on this computer ----------
+// The tray helper opens the app with ?helper=1; from then on the app tells it what's done, so it stops reminding.
+if(new URLSearchParams(location.search).get("helper")==="1"){db.settings.helper=true;persist();history.replaceState(null,"",location.pathname+location.hash)}
+let reportT;
+function reportHelper(){
+  if(!db.settings.helper)return;clearTimeout(reportT);
+  reportT=setTimeout(()=>{const e=entry(),o=(e&&e.out)||{},l=laterAt();
+    const q="day="+todayKey+"&in="+(started(e)?1:0)+"&out="+((o.perf||o.focus||o.played!=null)?1:0)+"&later="+(l&&!started(e)?l.getTime():"");
+    fetch("http://127.0.0.1:47322/report?"+q,{mode:"no-cors",cache:"no-store"}).catch(()=>{})},400);
+}
+
 // ---------- history view ----------
 function renderHist(){
   renderCharts();
@@ -492,8 +507,9 @@ function renderHist(){
 }
 
 // ---------- settings ----------
-function renderSet(){$("#name").value=db.settings.name||"";$("#wkskip").setAttribute("aria-pressed",db.settings.skipWeekends!==false?"true":"false");$("#ver").textContent="Morning Check-in v"+VERSION+" · updates itself when opened online"}
+function renderSet(){$("#name").value=db.settings.name||"";$("#wkskip").setAttribute("aria-pressed",db.settings.skipWeekends!==false?"true":"false");$("#helpertg").setAttribute("aria-pressed",db.settings.helper?"true":"false");$("#ver").textContent="Morning Check-in v"+VERSION+" · updates itself when opened online"}
 $("#name").addEventListener("input",()=>{db.settings.name=$("#name").value;persist()});
+$("#helpertg").addEventListener("click",()=>{db.settings.helper=!db.settings.helper;persist();renderSet();reportHelper()});
 $("#wkskip").addEventListener("click",()=>{db.settings.skipWeekends=!(db.settings.skipWeekends!==false);persist();renderSet()});
 $("#export").addEventListener("click",()=>{
   const blob=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});
@@ -524,7 +540,7 @@ function banner(t){const b=$("#banner");b.textContent=t;b.classList.add("on");se
 // New day while the app stayed open (phones keep apps in memory overnight)
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){const k=keyOf(new Date());if(k!==todayKey){todayKey=k;show("today")}else renderToday();armLater()}});
 
-renderToday();armLater();
+renderToday();armLater();reportHelper();
 {const h=location.hash.slice(1);if(["out","hist","set"].includes(h))show(h);else if(new Date().getHours()>=16&&started(entry()))show("out")}
 
 // ---------- offline + self-update ----------
