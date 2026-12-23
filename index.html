@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.9";
+const APP_VERSION="10.10";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -426,6 +426,10 @@ const PICS={
   copenhagen:{props:["floor","bench_far"],A:{h:[46,104],s:[58,114],e:[58,128],w:[78,128],p:[100,124],k:[126,112],a:[150,100],k2:[118,128],a2:[136,130],f:[60,102]},B:{h:[46,92],s:[58,104],e:[58,128],w:[78,128],p:[100,106],k:[126,102],a:[150,98],k2:[120,108],a2:[148,100],f:[60,90]}},
   cuff_er:{props:["floor","band_side"],A:pose(FRONT,{e2:[114,58],w2:[104,62]}),B:pose(FRONT,{e2:[114,58],w2:[136,58]})},
   superman:{props:["floor"],A:{h:[42,119],s:[58,123],e:[34,126],w:[16,128],p:[104,125],k:[126,127],a:[150,128],f:[42,131]},B:{h:[42,111],s:[58,116],e:[36,110],w:[18,104],p:[104,125],k:[126,120],a:[150,114],f:[44,123]}},
+  bridge_pushup:{props:["floor"],A:{h:[46,118],s:[60,121],e:[48,105],w:[40,128],p:[100,123],k:[122,100],a:[132,129],f:[46,106]},B:{h:[44,97],s:[54,86],e:[46,107],w:[40,128],p:[94,68],k:[124,90],a:[132,129],f:[32,99]}},
+  rev_plank:{props:["floor"],A:{h:[57,74],s:[60,91],e:[58,110],w:[56,128],p:[88,125],k:[117,126],a:[146,128],f:[69,73]},B:{h:[49,78],s:[60,91],e:[58,110],w:[56,128],p:[100,107],k:[124,117],a:[148,128],f:[56,67]}},
+  bw_pullover:{props:["floor","strap_top"],A:{h:[118,36],s:[108,50],e:[124,61],w:[140,72],p:[84,84],k:[64,108],a:[44,130],f:[128,43]},B:{h:[140,62],s:[126,72],e:[145,62],w:[164,52],p:[94,96],k:[70,113],a:[44,130],f:[147,72]}},
+  band_rot:{props:["floor","band_side"],A:pose(FRONT,{s:[92,37],s2:[108,37],e:[80,48],w:[66,52],e2:[88,50],w2:[68,52],f:[89,20]}),B:pose(FRONT,{s:[92,37],s2:[108,37],e:[112,50],w:[132,52],e2:[120,48],w2:[134,52],f:[111,20]})},
   neck_rot:{props:["seat"],A:pose(SEATF,{f:[91,40]}),B:pose(SEATF,{f:[109,40]})},
   side_reach:{props:["floor"],A:FRONT,B:pose(FRONT,{h:[94,21],s:[84,39],s2:[108,36],e2:[114,20],w2:[106,4],e:[84,60],w:[86,79]})},
   glute_tilt:{props:["floor"],A:pose(STAND,{p:[97,79]}),B:pose(STAND,{p:[102,81],k:[101,105]})},
@@ -452,6 +456,7 @@ function figSVG(key,big){
   if(pr.includes("seat"))props.push(`<rect class="pr" x="78" y="98" width="40" height="6" rx="2"/><line class="pr2" x1="98" y1="104" x2="98" y2="131"/><line class="fl" x1="8" y1="131" x2="192" y2="131"/>`);
   if(pr.includes("bench_far"))props.push(`<rect class="pr" x="140" y="100" width="44" height="7" rx="2"/><line class="pr2" x1="150" y1="107" x2="150" y2="131"/><line class="pr2" x1="176" y1="107" x2="176" y2="131"/>`);
   if(pr.includes("band_side")){const w=A.w2,wb=B.w2;props.push(`<line class="bd" x1="40" y1="60" x2="${w[0]}" y2="${w[1]}">${anim("x2",w[0],wb[0])}${anim("y2",w[1],wb[1])}</line><rect class="pr" x="34" y="10" width="6" height="121"/>`)}
+  if(pr.includes("strap_top")){const w=A.w,wb=B.w;props.push(`<line class="pr2" x1="112" y1="3" x2="148" y2="3"/><line class="bd" x1="130" y1="3" x2="${w[0]}" y2="${w[1]}">${anim("x2",w[0],wb[0])}${anim("y2",w[1],wb[1])}</line>`)}
   if(pr.includes("bar"))props.push(`<line class="pr2" x1="60" y1="10" x2="140" y2="10"/>`);
   if(pr.includes("wall"))props.push(`<line class="pr2" x1="140" y1="60" x2="140" y2="131"/>`);
   if(pr.includes("door"))props.push(`<rect class="pr" x="74" y="0" width="5" height="131"/>`);
@@ -677,6 +682,32 @@ const EX={
     evidence:"Back extensor endurance training is used in back-pain programs with moderate evidence; there is no specific neck-pain evidence.",
     progress:"Longer hold on the last rep, up to 20 s.",regress:"Lift only the arms, or only the legs.",
     caution:"Look at the floor and breathe during the final hold; no breath-holding."},
+  // ----- Samuel's additions to the pool (v10.10) -----
+  // manual: only Samuel adds it to a session; reviews never propose it.
+  bridge_pushup:{name:"Bridge push-up",cat:"Push",manual:true,pic:"bridge_pushup",video:"bridge push up wheel back bridge tutorial",dose:{sets:2,reps:5,rest:90},
+    how:["Lie on your back, knees bent, feet flat and hip-width. Put your palms by your ears, fingers pointing toward your shoulders.","Lift the hips first, then press through the hands and feet until the arms are as straight as they go. Aim for the bend in the upper back and shoulders, not the lower back.","Let the head follow the line of the arms; don't tip it back to look at the floor. Keep breathing, then bend the elbows and lower with control. Never rest or push on the top of the head."],
+    why:"Strength for the shoulders, triceps and whole back side, with a lot of shoulder and upper-back mobility.",
+    evidence:"No neck-pain or headache trial. It's also strong upper-back extension, which a flat upper back needs less than rotation.",
+    progress:"More reps up to 8, then a 2 s pause at the top.",regress:"Glute bridge, then a bridge push-up with the hands on a sturdy low bench.",
+    caution:"The riskiest exercise in the pool for you: the head is low and the neck can end up bent back. That goes against the no-inversions rule for your MRI finding, and bending the neck back can provoke arm pain from a neck nerve. Ask your doctor or physio before trying the full version. Stop at any pulsing sound, headache, dizziness or arm symptoms."},
+  rev_plank:{name:"Reverse plank",cat:"Core",pic:"rev_plank",video:"reverse plank proper form",dose:{sets:3,reps:1,hold:30,rest:30},
+    how:["Sit with your legs straight, hands on the floor under your shoulders, fingers toward your feet or out to the sides.","Press the floor away, draw the shoulder blades back and down, and lift the hips until shoulders, hips and heels form a line.","Squeeze the glutes, keep the chin slightly tucked and look at the ceiling. Don't let the head drop back. Breathe normally."],
+    why:"Glutes, back and the muscles that pull the shoulders back, while the front of the shoulders and chest gets a stretch. It fits the rounded-shoulder goal.",
+    evidence:"Weaker evidence. In one study of 40 students, five 30 s holds improved a forward-shoulder angle by about 5° right afterwards (2022). It had no untrained control group and didn't test lasting change or neck pain.",
+    progress:"+10 s, up to 60 s, then lift one leg at a time.",regress:"Bend the knees to 90 degrees (tabletop), or shorter holds.",
+    caution:"Keep the head in line with the body. Ease off if the front of the shoulder or the wrists hurt, or if it brings on arm symptoms."},
+  bw_pullover:{name:"Body weight pullover",cat:"Back",pic:"bw_pullover",video:"suspension trainer bodyweight pullover lats",dose:{sets:3,reps:8,rest:75},
+    how:["Set rings or suspension straps at about hip to waist height. Face away from the anchor, hands on the handles in front of you, and lean forward with a straight body.","Keep the elbows almost straight and let the arms travel forward and overhead as the body lowers. Ribs down, glutes tight, no arching.","Stop where you can still hold the position, then pull the arms back down with the lats to return. Breathe out on the pull, head between the arms and in line."],
+    why:"Lats and the long head of the triceps, plus the front of the trunk resisting an arch. It trains the overhead range the pull-up starts from.",
+    evidence:"General strength. No specific neck evidence.",
+    progress:"Step the feet back or lower the handles so the body leans more.",regress:"Stand more upright, or do it from the knees.",
+    caution:"Don't push the chin forward. Shorten the range if reaching overhead brings on shoulder or triceps pain."},
+  band_rot:{name:"Thoracic rotation with resistance band",cat:"Back",pic:"band_rot",video:"standing thoracic rotation with resistance band",dose:{sets:2,reps:10,load:null,unit:"band",rest:30,side:true},
+    how:["Anchor a band at chest height and stand side-on to it, feet hip-width, knees soft. Hold it with both hands in front of the chest.","Keep the hips facing forward and turn the ribcage away from the anchor. The hands stay in front of the breastbone, so the trunk does the work, not the arms.","Breathe out as you turn, pause 1 s, then return over 2-3 s. Do all reps, then face the other way."],
+    why:"Strength in upper-back rotation, on top of the mobility from the open book and seated rotation. Rotation suits a flat upper back better than more extension.",
+    evidence:"Weaker evidence. Upper-back mobility work gives small short-term benefits for neck pain; this banded version has little direct evidence.",
+    progress:"Stronger band, or hold the hands further from the chest.",regress:"Lighter band, smaller turn, or seated so the hips stay still.",
+    caution:"Turn the head with the chest; don't twist the neck further than the ribs."},
   // ----- office -----
   shrug_drop:{name:"Shrug and drop",cat:"Office",pic:"shrug_drop",video:"shoulder shrug release exercise desk",dose:{sets:1,reps:10,rest:0},
     how:["Sit or stand tall, arms hanging.","Pull the shoulders up to the ears, hold 2 s.","Let them drop completely and breathe out. Feel the difference between tense and relaxed."],
@@ -1649,7 +1680,8 @@ Never propose changes that break the user's safety rules (safetyRules). Never pr
 Plan structure: four gym sessions named "1"-"4", each must stay at or under 45 minutes (the app estimates minutes; a session's "minutes" is given in the data). Items with "warm": true are that session's warm-up and the rest is main work; together the four sessions cover the full body. The user chose main focuses to weave through sessions and the office warm-up and breaks: forward head posture (deep neck flexors, thoracic mobility and strength), rounded shoulders (lower trapezius, serratus) and anterior pelvic tilt (glutes, anterior core, hip flexor mobility). He chose to drop breathing exercises; do not add them back or breathing questions. Keep those themes present, but judge them by his data: older check-ins may hold breathing screen answers (breath_hand, breath_rate, air_hunger); the user has stopped tracking breathing. Exercises you add go into the main work; plus an office routine ("office_warmup" before work, "office_breaks" every 30-45 min) and optional "cardio".
 Progression: add load or reps when sessions are completed at RPE <=7 without symptom flare (>2 point rise lasting into next day); hold or regress after flares; change one thing at a time so effects can be attributed. Change or swap exercises only when 3-4 weeks of data show no progress, or for a clear scientific reason, and say which. Move from "Foundation" to "Build" after ~2 weeks of consistent training without flares, and to "Progress" after ~8 weeks.
 
-Exercise library ids you may use (only these): ${JSON.stringify(Object.fromEntries(Object.entries(EX).filter(([k])=>k!=="microbreak").map(([k,e])=>[k,{name:e.name,cat:e.cat,default:e.dose}])))}
+Exercise library ids you may use (only these): ${JSON.stringify(Object.fromEntries(Object.entries(EX).filter(([k])=>k!=="microbreak").map(([k,e])=>[k,{name:e.name,cat:e.cat,default:e.dose,...(e.manual?{userAddsOnly:true}:{})}])))}
+Never add or swap in an exercise marked userAddsOnly: it conflicts with his safety rules and only he may put it in a session. You may modify or remove it if he has.
 
 User data (JSON): ${JSON.stringify(contextPack())}
 
@@ -1666,7 +1698,8 @@ Return ONLY JSON:
 0-4 plan changes, 1-2 questions. No markdown inside strings.`;
   try{
     const r=await sample.json(prompt,{modelTier:"complex"});
-    r.date=today();r.ts=Date.now();r.plan_changes=(r.plan_changes||[]).filter(c=>EX[c.exId]&&["modify","add","remove","replace"].includes(c.action)&&listFor(S.plan,c.session||"1"));
+    r.date=today();r.ts=Date.now();const inPlan=c=>(listFor(S.plan,c.session||"1")||[]).some(i=>i?.exId===c.exId);
+    r.plan_changes=(r.plan_changes||[]).filter(c=>EX[c.exId]&&(!EX[c.exId].manual||c.action==="remove"||(c.action==="modify"&&inPlan(c)))&&["modify","add","remove","replace"].includes(c.action)&&listFor(S.plan,c.session||"1"));
     if(!r.plan_changes.length)r.applied=true;
     await save("reviews",r);
     if(Array.isArray(r.questions)&&r.questions.length){S.profile.pendingQuestions=r.questions.slice(0,2);await saveDoc("profile",S.profile)}
