@@ -44,7 +44,7 @@ TEXT = {
     "arrive": ("Good morning", "Morning check-in: meditation, warm-up, sleep, phone away, distractions. It takes 30 seconds in Neck Lab.", "Open check-in", "Later"),
     "lunch": ("Welcome back from lunch", "After-lunch check-in: did you move, how's the neck, phone away again, one focus for the afternoon. 20 seconds.", "Open check-in", "Later"),
     "position": ("Time to switch", "", "Switched", "Snooze 10 min"),
-    "posture": ("Shoulders creeping up", "Your shoulders have been raised for a few minutes. Drop them, breathe out, rest your forearms on the desk.", "OK", "Snooze 20 min"),
+    "posture": ("Shoulders creeping up", "Your shoulders have been higher than when you started this work block for a few minutes. Drop them and rest your forearms on the desk.", "OK", "Snooze 20 min"),
     "still": ("You've been very still", "About 20 minutes without moving much. No posture is wrong, staying in one is the problem. Roll the shoulders, lean back, shift your weight or stand for a minute.", "Moved", "Snooze 20 min"),
     "head_down": ("Head tipped down for a while", "If you are reading the screen, raise it so the top is near eye level, or bring the document up. If you are reading paper, that's fine; look up and far for 20 s.", "OK", "Snooze 20 min"),
 }
@@ -57,8 +57,10 @@ class App:
         self.root = tk.Tk()
         self.root.withdraw()
         self.popup = None
+        self.popup_kind = None
         self.ui = queue.Queue()          # work for the Tk thread from other threads
         self.cam = None
+        self.checking = False
         self.icon = None
         self.today_win = None
         self.push_now = threading.Event()
@@ -68,9 +70,13 @@ class App:
             core.serve(self.cfg, self.tr)
         except OSError as e:
             print("Local data endpoint not started:", e)
+        self.tr.on_position = self.position_seen
+        self.make_tray()
         if self.cfg.get("camera_enabled"):
             self.start_camera()
-        self.make_tray()
+        if self.cfg.pop("camera_news", False):
+            core.save_config(self.cfg)
+            threading.Timer(8, self.notify, ["The webcam now starts by itself. It takes a short look once a minute and saves only numbers. Turn it off in the tray menu."]).start()
         threading.Thread(target=self.push_loop, daemon=True).start()
         threading.Thread(target=self.update_loop, daemon=True).start()
         self.root.after(1000, self.tick)
@@ -107,6 +113,14 @@ class App:
                 print("GitHub sync:", e)
             self.push_now.wait(30 * 60)
             self.push_now.clear()
+
+    def position_seen(self, pos):
+        """The webcam saw you switch position: an open "time to switch" reminder can go."""
+        self.ui.put(self.close_popup_of_position)
+
+    def close_popup_of_position(self):
+        if self.popup is not None and self.popup_kind == "position":
+            self.close_popup()
 
     def arrived(self, ts):
         """Confirm the arrival right away and send it to the phone within a minute."""
@@ -166,6 +180,9 @@ class App:
             ok, later = "Switched", "Snooze 10 min"
         else:
             title, body, ok, later = TEXT[kind]
+            if kind == "posture" and r.get("side") in ("right", "left"):
+                title = f"Your {r['side']} shoulder is creeping up"
+                body = f"It has been higher than when you started this work block for a few minutes. Let it drop and rest the {r['side']} forearm on the desk."
         self.close_popup()
         w = tk.Toplevel(self.root)
         w.overrideredirect(True)
@@ -188,7 +205,7 @@ class App:
         w.update_idletasks()
         sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
         w.geometry(f"+{sw - w.winfo_reqwidth() - 24}+{sh - w.winfo_reqheight() - 72}")
-        self.popup = w
+        self.popup, self.popup_kind = w, kind
         self.bell()
         # Unanswered after 10 minutes counts as ignored.
         w.after(10 * 60 * 1000, lambda: (self.popup is w) and press("ignored"))
@@ -213,35 +230,49 @@ class App:
         if self.cam is None:
             self.cam = posture.Camera(self.cfg, core.HOME)
             self.cam_lock = threading.Lock()
-            threading.Thread(target=self.cam.loop, args=(self.tr, lambda: (self.tr.idle() or 0) < 60), daemon=True).start()
+            threading.Thread(target=self.cam.loop, args=(self.tr, self.camera_wanted), daemon=True).start()
+
+    def camera_wanted(self):
+        """While you use the computer, and as long as the webcam keeps seeing you after that."""
+        idle = self.tr.idle()
+        return idle is not None and (idle < 120 or (idle < 30 * 60 and time.time() - self.tr.seen_at < 150))
 
     def toggle_camera(self, *_):
         self.cfg["camera_enabled"] = not self.cfg["camera_enabled"]
         core.save_config(self.cfg)
         if self.cfg["camera_enabled"]:
-            self.start_camera()
-            if not self.cfg.get("calibration"):
-                self.calibrate()
+            self.check_camera()            # shows the view for 20 s, then tracking starts by itself
 
-    def calibrate(self, *_):
+    def check_camera(self, *_):
+        """Show the webcam view with live numbers for 20 seconds, so you can aim the camera."""
         import posture
+        if self.checking:
+            return
+        self.checking = True
         def run():
             was = self.cfg["camera_enabled"]
-            self.cfg["camera_enabled"] = False       # pause the sampling loop
-            time.sleep(self.cfg.get("camera_interval_s", 5) + 1)
-            cam = posture.Camera(self.cfg, core.HOME)
+            self.cfg["camera_enabled"] = False       # pause the sampling loop: only one user of the camera at a time
             try:
-                base = cam.calibrate()
+                if self.cam:
+                    time.sleep(8)         # a look in progress takes a few seconds
+                cam = posture.Camera(self.cfg, core.HOME)
+                try:
+                    seen = cam.preview()
+                finally:
+                    cam.release()
+                if seen is None:
+                    msg = "The webcam gave no picture. Is another program using it?"
+                elif seen < 0.7:
+                    msg = "Your face and both shoulders weren't visible most of the time. Tilt the camera down a little or add light, then try Check webcam view again."
+                else:
+                    msg = "The webcam sees you well. There is nothing to calibrate: it compares you with the start of each work block."
+            except Exception as e:
+                msg = "Webcam check failed: %s" % e
             finally:
-                cam.release()
-            if base:
-                key = "calibration_stand" if self.tr.position == "stand" else "calibration"
-                self.cfg[key] = base
-                msg = ("Standing" if key == "calibration_stand" else "Sitting") + " reference saved. Do the other position too when you switch."
-            else:
-                msg = "Couldn't see your ears and shoulders. Check the camera angle and light, then try again."
-            self.cfg["camera_enabled"] = was
-            core.save_config(self.cfg)
+                self.cfg["camera_enabled"] = was
+                self.checking = False
+            if was:
+                self.ui.put(self.start_camera)
             self.notify(msg)
         threading.Thread(target=run, daemon=True).start()
 
@@ -281,7 +312,7 @@ class App:
             I("Pause reminders for 1 hour", q(lambda: setattr(self.tr, "paused_until", time.time() + 3600))),
             M.SEPARATOR,
             I("Webcam posture tracking", q(self.toggle_camera), checked=lambda _: self.cfg["camera_enabled"]),
-            I("Calibrate webcam", q(self.calibrate)),
+            I("Check webcam view", q(self.check_camera)),
             M.SEPARATOR,
             I("Open Neck Lab", lambda *_: webbrowser.open(self.cfg.get("app_url") or core.DEFAULTS["app_url"])),
             I("Open settings file", lambda *_: open_path(core.CONFIG_PATH)),

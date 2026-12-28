@@ -4,6 +4,7 @@ Everything here is plain Python with no UI, so it can be tested on its own.
 The UI (tray icon and pop-ups) lives in neck_lab_desk.py.
 """
 import json, os, sys, time, threading, datetime as dt, ctypes, subprocess, statistics
+from posture import KEYS as TRACK_KEYS, medians
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOME = os.path.join(os.path.expanduser("~"), ".neck-lab")
@@ -21,9 +22,11 @@ DEFAULTS = {
     "auto_update": True,          # fetch a newer helper from GitHub once a day and restart
     "day_start_hour": 4,          # activity before this hour belongs to the night before, not your arrival       # activity after this long away counts as arriving
     "workday": [6, 20],           # only remind between these hours
-    "camera_enabled": False,
+    "camera_enabled": True,       # starts by itself when you're at the computer
+    "camera_auto_set": True,      # internal: settings files without this are switched to automatic once
     "camera_index": 0,
-    "camera_interval_s": 5,
+    "camera_every_s": 60,         # a 3-second look this often; the camera is free in between
+    "camera_vfov": 43,            # webcam's vertical field of view in degrees; only scales the distance in cm
     "posture_nudges": True,       # pop-up when shoulders stay raised for a while
     "still_nudge_min": 20,        # webcam: pop-up after this long without moving head or body
     "down_nudge_min": 15,         # webcam: pop-up when the head stays tipped down this long
@@ -32,7 +35,6 @@ DEFAULTS = {
     "app_url": "https://sammejao.github.io/neck-lab/",  # your Neck Lab address, opened from the tray menu
     "github_repo": "",            # owner/name of your private data repo (same as in the app)
     "github_token": "",           # the same access token you pasted in the app
-    "calibration": None,
 }
 
 
@@ -41,7 +43,10 @@ def load_config():
     cfg = dict(DEFAULTS)
     try:
         with open(CONFIG_PATH, encoding="utf-8") as f:
-            cfg.update(json.load(f))
+            saved = json.load(f)
+        if "camera_auto_set" not in saved:           # Samuel asked for the webcam to start by itself (2026-12-28)
+            saved.update(camera_enabled=True, camera_auto_set=True, camera_news=True)
+        cfg.update(saved)
     except FileNotFoundError:
         save_config(cfg)
     except Exception as e:
@@ -158,6 +163,10 @@ def summarize(d):
     s["reminders"] = rem
     s["warmup_done"] = any(e["t"] == "warmup" for e in ev)
     s["posture"] = posture_summary(d.get("posture", []))
+    if s["posture"]:
+        s["posture"]["change"] = posture_change(d.get("track", {}))
+        s["posture"]["typical"] = posture_typical(d.get("track", {}))
+        s["track"] = track_rows(d.get("track", {}))
     # 30-minute timeline for charts
     tl = {}
     for m in active:
@@ -191,19 +200,99 @@ def posture_summary(samples):
     ok = [p for p in samples if p.get("ok")]
     if not ok:
         return None
-    pct = lambda k: round(100 * sum(1 for p in ok if p.get(k)) / len(ok))
-    med = lambda k: round(statistics.median(p[k] for p in ok if p.get(k) is not None), 1) if any(p.get(k) is not None for p in ok) else None
+    share = lambda test, base: round(100 * sum(1 for p in base if test(p)) / len(base)) if base else None
+    cmp_ = [p for p in ok if "raised" in p]        # frames that could be compared with the start of their work block
+    pct = lambda k: share(lambda p: p.get(k), cmp_)
+    tilts = [p["tilt"] for p in ok if p.get("tilt") is not None]
     return {
         "samples": len(ok),
         "shoulders_raised_pct": pct("raised"),
+        "right_raised_pct": share(lambda p: p.get("raised") in ("right", "both"), cmp_),
+        "left_raised_pct": share(lambda p: p.get("raised") in ("left", "both"), cmp_),
         "right_shoulder_high_pct": pct("right_high"),
+        "left_shoulder_high_pct": pct("left_high"),
+        "right_above_left_pct": share(lambda p: p.get("lvl") == "right", ok),
+        "left_above_right_pct": share(lambda p: p.get("lvl") == "left", ok),
         "head_forward_pct": pct("forward"),
         "head_down_pct": pct("down"),
         "head_tilted_pct": pct("tilted"),
-        "head_tilt_deg_median": med("tilt"),
-        "still_pct": round(100 * sum(1 for p in ok if p.get("moved") is False) / len(ok)),
-        "note": "Webcam estimates compared with your relaxed reference. How often you move matters more than the exact angles; trends over days mean more than single numbers.",
+        "head_tilt_deg_median": round(statistics.median(tilts), 1) if tilts else None,
+        "turned_right_pct": share(lambda p: p.get("turned") == "right", ok),
+        "turned_left_pct": share(lambda p: p.get("turned") == "left", ok),
+        "still_pct": share(lambda p: p.get("moved") is False, ok),
+        "note": "Webcam, front view. Percentages are the share of time that differed from the start of the same work block (minutes 1-6), not from a recorded reference. right_above_left_pct is plain alignment (3 degrees or more off level). Days before 2026-12-28 used a recorded reference and are not comparable.",
     }
+
+
+# ---------- posture change within work blocks ----------
+BLOCK_GAP_MIN = 3               # this many minutes without webcam data starts a new block
+BLOCK_START = (1, 6)            # minutes that define a block's start; the first minute is settling in
+BLOCK_BINS = ((6, 15), (15, 30), (30, 45), (45, None))
+
+
+def _mins(hm):
+    return int(hm[:2]) * 60 + int(hm[3:5])
+
+
+def posture_blocks(track):
+    """Split the per-minute values into work blocks: [[(minutes since block start, row), ...], ...]."""
+    out, prev = [], None
+    for hm in sorted(track):
+        t, row = _mins(hm), track[hm]
+        if prev is None or t - prev[0] > BLOCK_GAP_MIN or row.get("p") != prev[1]:
+            out.append([])
+            t0 = t
+        out[-1].append((t - t0, row))
+        prev = (t, row.get("p"))
+    return out
+
+
+def posture_change(track):
+    """How posture differs from the start of each work block, by minutes worked. None without a long enough block."""
+    starts, bins = [], [[] for _ in BLOCK_BINS]
+    for block in posture_blocks(track):
+        first = [r for m, r in block if BLOCK_START[0] <= m < BLOCK_START[1]]
+        if len(first) < 2 or not any(m >= BLOCK_START[1] for m, _ in block):
+            continue
+        start = medians(first)
+        starts.append(start)
+        for m, r in block:
+            for i, (a, b) in enumerate(BLOCK_BINS):
+                if m >= a and (b is None or m < b):
+                    d = {k: None if r.get(k) is None or start[k] is None else r[k] - start[k] for k in TRACK_KEYS}
+                    d["dist_pct"] = 100 * (r["dist"] / start["dist"] - 1)
+                    bins[i].append(d)
+    if not starts:
+        return None
+    keys = TRACK_KEYS + ("dist_pct",)
+    return {"blocks": len(starts), "start": medians(starts, nd=1),
+            "bins": [{"from": a, "to": b, "n": len(rows), "d": medians(rows, keys, 1)}
+                     for (a, b), rows in zip(BLOCK_BINS, bins) if len(rows) >= 3]}
+
+
+def posture_typical(track):
+    """The day's middle values, for comparing with general desk guidance."""
+    rows = list(track.values())
+    return medians(rows, nd=1) if len(rows) >= 10 else None
+
+
+def track_rows(track, step=15):
+    """Medians per 15 minutes for the app's charts: [["09:15", *TRACK_KEYS values], ...]."""
+    groups = {}
+    for hm, r in track.items():
+        t = _mins(hm) // step * step
+        groups.setdefault(f"{t // 60:02d}:{t % 60:02d}", []).append(r)
+    return [[k] + list(medians(v, nd=1).values()) for k, v in sorted(groups.items()) if len(v) >= 2]
+
+
+def change_line(change):
+    """One line for the tray: what differs late in a work block."""
+    if not change or not change["bins"]:
+        return None
+    b = change["bins"][-1]
+    d = b["d"]
+    return (f"After {b['from']}+ min: ear-to-shoulder right {d['gr']:+.1f} cm, left {d['gl']:+.1f} cm"
+            f" · distance {d['dist_pct']:+.0f}% · head tilt {d['roll']:+.0f}°")
 
 
 def today_lines(tracker, now=None):
@@ -230,7 +319,12 @@ def today_lines(tracker, now=None):
         lines.append(f"Reminders: {shown} shown, {sum(v.get('done', 0) for v in r.values())} done")
     p = s.get("posture")
     if p:
-        lines.append(f"Posture: shoulders up {p['shoulders_raised_pct']}% · head down {p['head_down_pct']}% · very still {p['still_pct']}%")
+        if p["shoulders_raised_pct"] is not None:
+            lines.append(f"Vs start of each work block: shoulders up {p['shoulders_raised_pct']}% · closer to screen {p['head_forward_pct']}% · head down {p['head_down_pct']}% of the time")
+        lines.append(f"Very still {p['still_pct']}% of the time")
+        cl = change_line(p.get("change"))
+        if cl:
+            lines.append(cl)
     return lines
 
 
@@ -254,9 +348,11 @@ class Tracker:
         self.paused_until = 0
         self.day = None
         self.log = None
-        self.raised_streak = 0
-        self.still_streak = 0
-        self.down_streak = 0
+        self.minute_buf = (None, [])   # webcam measurements of the minute in progress
+        self.raised_side = None
+        self.since = {}               # when the webcam first saw "raised" / "still" / "down" in the current run
+        self.seen_at = 0.0            # last time the webcam saw your face
+        self.on_position = None       # called with the new position when the webcam notices a switch
         self.cooldown_until = 0
         self.on_lunch = None           # called with (start, end) when a lunch break ends
         self.on_arrive = None          # called with the time when an arrival is registered
@@ -305,14 +401,54 @@ class Tracker:
             self.position_since = self.now()
             self.event("position", to=pos)
 
-    def posture_sample(self, sample):
+    def seen(self, ts):
+        """The webcam saw you: you're at the desk even if you aren't touching anything."""
+        self.seen_at = ts
+
+    def camera_position(self, pos):
+        """The webcam noticed a switch between sitting and standing."""
+        if pos == self.position:
+            return
+        self.set_position(pos)
+        if self.open_prompt == "position":           # the reminder has done its job
+            self.open_prompt = None
+            self.cooldown_until = self.now() + 5 * 60
+            self.event("reminder", kind="position", answer="done")
+        if self.on_position:
+            self.on_position(pos)
+
+    def _close_minute(self):
+        """Store the finished minute's median webcam values. Call with the lock held."""
+        key, rows = self.minute_buf
+        self.minute_buf = (None, [])
+        if key and rows and self.log and self.log["date"] == key[0]:
+            self.log.setdefault("track", {})[key[1]] = {"p": key[2], **medians(rows, nd=2)}
+
+    def posture_sample(self, sample, values=None):
+        """sample: flags for one frame. values: its measurements, if the face was toward the screen."""
         with self.lock:
+            t = dt.datetime.fromtimestamp(sample["ts"])
+            key = (t.date().isoformat(), t.strftime("%H:%M"), self.position)
+            if key != self.minute_buf[0]:
+                self._close_minute()           # before _ensure_day, which may switch to a new day's log
+                self.minute_buf = (key, [])
             log = self._ensure_day(sample["ts"])
             log["posture"].append(sample)
-        self.raised_streak = self.raised_streak + 1 if sample.get("raised") else 0
+            if values and not sample.get("turned"):
+                self.minute_buf[1].append(values)
+        self.raised_side = sample.get("raised") or self.raised_side
+        flags = {"raised": bool(sample.get("raised"))}
         if sample.get("ok"):
-            self.still_streak = 0 if sample.get("moved", True) else self.still_streak + 1
-            self.down_streak = self.down_streak + 1 if sample.get("down") else 0
+            flags.update(still=not sample.get("moved", True), down=bool(sample.get("down")))
+        for k, on in flags.items():
+            if on:
+                self.since.setdefault(k, sample["ts"])
+            else:
+                self.since.pop(k, None)
+
+    def _lasted(self, k, ts):
+        """Seconds the webcam has seen this without a pause."""
+        return ts - self.since[k] if k in self.since else 0
 
     def tick(self):
         cfg = self.cfg
@@ -321,7 +457,11 @@ class Tracker:
         if idle is None or idle < 0:        # the OS didn't answer: don't guess that you're active
             self.idle_errors = getattr(self, "idle_errors", 0) + 1
             return None
-        active = idle < 60
+        # Reading without touching anything isn't a break: the webcam still sees you. After 30 minutes the
+        # mouse and keyboard decide again, in case it mistakes something for a face.
+        if idle < 30 * 60 and 0 <= ts - self.seen_at < idle:
+            idle = ts - self.seen_at
+        active = idle < (90 if cfg["camera_enabled"] else 60)
         out = None
         with self.lock:
             log = self._ensure_day(ts)
@@ -385,15 +525,15 @@ class Tracker:
             out = {"kind": "break", "minutes": round((ts - self.work_since) / 60)}
         elif cfg["position_every_min"] and ts - self.position_since >= cfg["position_every_min"] * 60 and ts >= self.snooze_until["position"]:
             out = {"kind": "position", "to": "stand" if self.position == "sit" else "sit"}
-        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.raised_streak * cfg["camera_interval_s"] >= 180 and ts >= self.snooze_until["posture"]:
-            out = {"kind": "posture"}
-            self.raised_streak = 0
-        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.still_streak * cfg["camera_interval_s"] >= cfg["still_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
+        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self._lasted("raised", ts) >= 180 and ts >= self.snooze_until["posture"]:
+            out = {"kind": "posture", "side": self.raised_side}
+            self.since.pop("raised")
+        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self._lasted("still", ts) >= cfg["still_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
             out = {"kind": "still", "minutes": cfg["still_nudge_min"]}
-            self.still_streak = 0
-        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self.down_streak * cfg["camera_interval_s"] >= cfg["down_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
+            self.since.pop("still")
+        elif cfg["posture_nudges"] and cfg["camera_enabled"] and self._lasted("down", ts) >= cfg["down_nudge_min"] * 60 and ts >= self.snooze_until["posture"]:
             out = {"kind": "head_down"}
-            self.down_streak = 0
+            self.since.pop("down")
         if out:
             self.open_prompt = out["kind"]
         return out
@@ -489,6 +629,10 @@ def gh_push(cfg, days_back=14):
         cur = call("GET")
         remote = json.loads(base64.b64decode(cur["content"]).decode()) if cur.get("content") else {}
         sha = cur["sha"]
+        if not cur.get("content") and cur.get("size"):     # GitHub leaves the content out above 1 MB
+            req = urllib.request.Request(url, headers={**hdr, "Accept": "application/vnd.github.raw+json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                remote = json.load(r)
     except urllib.error.HTTPError as e:
         if e.code != 404:
             return f"error {e.code}"
