@@ -36,23 +36,107 @@ print({k: s[k] for k in ["arrival", "active_min", "sit_min", "stand_min", "break
 print("reminders:", s["reminders"]); print("posture:", s["posture"]); print("timeline keys:", list(s["timeline"])[:4])
 assert s["arrival"] == "08:10" and s["breaks"] >= 1
 assert any(k == "posture" for _, k in shown)
-# posture math with fake landmarks
-L = lambda x, y: types.SimpleNamespace(x=x, y=y, visibility=0.9)
-def lms(sh_y=0.7, r_sh_y=None, ear_y=0.4, ear_gap=0.12):
-    a = [L(0.5, 0.45)] * 13
-    a[posture.NOSE] = L(0.5, ear_y + 0.05); a[posture.L_EAR] = L(0.5 + ear_gap / 2, ear_y); a[posture.R_EAR] = L(0.5 - ear_gap / 2, ear_y)
-    a[posture.L_SH] = L(0.65, sh_y); a[posture.R_SH] = L(0.35, r_sh_y if r_sh_y is not None else sh_y); return a
-base = posture.baseline([posture.features(lms(), 640, 480)] * 6)
-print("relaxed:", posture.classify(posture.features(lms(), 640, 480), base))
-print("shoulders up:", posture.classify(posture.features(lms(sh_y=0.62), 640, 480), base))
-print("right high:", posture.classify(posture.features(lms(r_sh_y=0.66), 640, 480), base))
-print("forward:", posture.classify(posture.features(lms(ear_gap=0.15), 640, 480), base))
+# posture math with a fake face matrix and landmarks: camera 1280x720, face 80 cm away in MediaPipe's own scale
+import math
+def frame(r_up=0.0, l_up=0.0, head=0.0, dist=80.0, roll=0.0, pitch=0.0, yaw=0.0, reach=0.0):
+    """Shoulders 18 cm below the ears and 36 cm apart, moved by the given cm / degrees."""
+    a, b, c = (math.radians(x) for x in (pitch, yaw, roll))
+    ca, sa, cb, sb, cc, sc = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+    M = [[cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa, 0],
+         [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa, 0],
+         [-sb, cb * sa, cb * ca, -dist], [0, 0, 0, 1]]
+    ppc = 360 / math.tan(math.radians(posture.FACE_VFOV / 2)) / dist
+    P = lambda x, y: types.SimpleNamespace(x=(640 + x * ppc) / 1280, y=(360 - y * ppc) / 720, visibility=0.9)
+    lm = [P(0, 0)] * 13
+    lm[posture.L_EAR], lm[posture.R_EAR] = P(8, head), P(-8, head)
+    lm[posture.L_SH], lm[posture.R_SH] = P(18, -18 + l_up), P(-18, -18 + r_up)
+    lm += [P(20, -40), P(-20 - reach, -40)]              # left and right elbow
+    return posture.measure(M, lm, 1280, 720)
+near = lambda a, b, tol=0.05: abs(a - b) < tol
+f0 = frame()
+assert near(f0["gr"], 18) and near(f0["gl"], 18) and near(f0["sh"], 0), f0
+f = frame(r_up=2, roll=5, pitch=12, yaw=8)
+assert near(f["gr"], 16) and near(f["gl"], 18) and near(f["sh"], math.degrees(math.atan2(2, 36))), f
+assert near(f["roll"], 5) and near(f["pitch"], 12) and near(f["yaw"], 8), f
+assert near(frame(dist=60)["gr"], 18) and near(frame(dist=60)["dist"] / f0["dist"], 0.75)      # leaning in changes distance only
+C = lambda **k: posture.classify(frame(**k), f0)
+assert C(r_up=2)["raised"] == "right" and C(l_up=2)["raised"] == "left" and C(r_up=2, l_up=2)["raised"] == "both"
+assert C(head=-2)["raised"] is False                   # the head sank, the shoulders didn't rise
+assert C(dist=65)["forward"] and not C(dist=75)["forward"]
+assert C(r_up=2.5)["right_high"] and C(l_up=2.5)["left_high"] and C(pitch=12)["down"] and C(roll=-6)["tilted"]
+assert near(frame(reach=6)["er"], 8, 0.1) and frame(reach=80)["er"] is None        # elbow out to the side, then outside the picture
+assert C(r_up=2.5)["lvl"] == "right" and "lvl" not in C()
+assert C(yaw=40)["turned"] == "left" and C(yaw=-40)["turned"] == "right" and "raised" not in C(yaw=40)
+assert "raised" not in posture.classify(f0, None)      # nothing to compare with yet
+print("ok posture math")
 # local endpoint
 srv = core.serve(cfg, tr)
 import urllib.request, json
 d = json.load(urllib.request.urlopen(f"http://127.0.0.1:{cfg['port']}/days?since=2026-12-01"))
 print("endpoint days:", [x["date"] for x in d["days"]])
 srv.shutdown()
+
+
+def test_change_through_work_blocks():
+    """Two 60-minute blocks, a 10-minute break between. The right shoulder creeps up 3 cm and the head goes 20% closer in each."""
+    c5 = dict(cfg); clk = {"t": dt.datetime(2026, 12, 21, 9, 0).timestamp()}
+    t5 = core.Tracker(c5, now=lambda: clk["t"], idle=lambda: 0)
+    block = posture.BlockStart()
+    for _ in range(2):
+        for i in range(60 * 12):
+            k = i / (60 * 12)
+            f = frame(r_up=3 * k, dist=80 * (1 - 0.2 * k), reach=80 if k > 0.7 else 0)
+            s5 = posture.classify(f, block.add(clk["t"], f, t5.position)); s5["ts"] = clk["t"]
+            t5.posture_sample(s5, f)
+            clk["t"] += 5
+        clk["t"] += 600
+    t5.flush()
+    s5 = core.summarize(core.load_day("2026-12-21"))
+    p, c = s5["posture"], s5["posture"]["change"]
+    print("change:", c["blocks"], c["start"], [(b["from"], b["n"], b["d"]) for b in c["bins"]])
+    print(core.change_line(c)); print("track:", s5["track"][:2])
+    assert c["blocks"] == 2 and [b["from"] for b in c["bins"]] == [6, 15, 30, 45]
+    last = c["bins"][-1]["d"]
+    assert -2.8 < last["gr"] < -2.2 and abs(last["gl"]) < 0.1 and last["sh"] > 3 and -18 < last["dist_pct"] < -14
+    assert last["er"] is None and abs(c["bins"][0]["d"]["er"]) < 0.1
+    assert p["right_raised_pct"] > 30 and p["left_raised_pct"] == 0 and p["head_forward_pct"] > 25
+    assert len(json.dumps(s5["track"])) < 1000
+
+
+def test_webcam_presence_and_position():
+    c6 = dict(cfg, camera_enabled=True, break_every_min=999); clk = {"t": dt.datetime(2026, 12, 22, 9, 0).timestamp()}; idl = {"s": 1}
+    t6 = core.Tracker(c6, now=lambda: clk["t"], idle=lambda: idl["s"])
+    kinds = []
+    def go(minutes, typing, seen):
+        for i in range(minutes * 12):
+            clk["t"] += 5; idl["s"] = 1 if typing else idl["s"] + 5
+            if seen and i % 12 == 0: t6.seen(clk["t"])
+            r = t6.tick()
+            if r: kinds.append(r["kind"]); (r["kind"] != "position") and t6.answer(r["kind"], "done")
+    breaks = lambda: sum(e["t"] == "break_end" for e in t6.log["events"])
+    go(5, True, True); go(10, False, True); go(1, True, True)
+    assert breaks() == 0                                   # reading for 10 minutes, still seen: no break
+    go(6, False, False); go(1, True, True)
+    assert breaks() == 1                                   # really gone for 6 minutes
+    go(30, True, True)
+    assert kinds[-1] == "position" and t6.open_prompt == "position"
+    got = []; t6.on_position = got.append
+    t6.camera_position("stand"); t6.camera_position("stand")
+    assert got == ["stand"] and t6.position == "stand" and t6.open_prompt is None
+    assert core.summarize(t6.log)["reminders"]["position"]["done"] == 1
+
+
+def test_old_settings_turn_the_webcam_on_once():
+    core.save_config({"camera_enabled": False, "break_every_min": 33})
+    c = core.load_config(); assert c["camera_enabled"] and c["break_every_min"] == 33 and c["camera_news"]
+    c.pop("camera_news"); c["camera_enabled"] = False; core.save_config(c)
+    assert core.load_config()["camera_enabled"] is False   # turned off by hand stays off
+
+
+def test_old_days_still_summarize():
+    s6 = core.posture_summary([{"ok": True, "raised": True, "tilt": 2.0, "moved": False}, {"ok": True}])
+    assert s6["shoulders_raised_pct"] == 100 and s6["still_pct"] == 50
+    assert core.posture_change({}) is None and core.posture_typical({}) is None
 
 
 def test_still_and_down_nudges():
@@ -62,16 +146,14 @@ def test_still_and_down_nudges():
     tr = core.Tracker(cfg, now=lambda: t[0], idle=lambda: 0)
     tr.tick()
     tr.open_prompt = None; tr.cooldown_until = 0
-    f = {"neck": 1, "face": 1, "nose_drop": 0.2, "sh_diff": 0, "tilt": 0, "sw": 100, "cx": 1, "cy": 1}
-    assert posture.moved(f, None) and not posture.moved(f, dict(f)) and posture.moved(f, dict(f, tilt=6))
-    n = int(20 * 60 / cfg["camera_interval_s"]) + 1
-    for i in range(n):
-        tr.posture_sample({"ok": True, "moved": False, "ts": t[0]})
-    t[0] += 60
+    f = frame()
+    assert posture.moved(f, None) and not posture.moved(f, dict(f)) and posture.moved(f, dict(f, roll=6))
+    for i in range(22):                 # one look a minute
+        tr.posture_sample({"ok": True, "moved": False, "ts": t[0]}); t[0] += 60
     r = tr.tick()
     assert r and r["kind"] == "still", r
     tr.answer("still", "done")
-    assert tr.still_streak == 0
+    assert "still" not in tr.since
 
 
 def test_midnight_sleep_and_bad_idle():

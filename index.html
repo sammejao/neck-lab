@@ -22,7 +22,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("
 :root{
   --bg:#F2F5F7; --surface:#FFFFFF; --sunk:#E8EDF1; --ink:#13212A; --muted:#566872; --line:#D7E0E6;
   --accent:#1E6A86; --accent-ink:#FFFFFF; --accent-soft:#DCEDF3; --marker:#E39B00;
-  --good:#2C8655; --warn:#B86E00; --bad:#BE3A2E; --good-soft:#E1F2E8; --warn-soft:#FBEFD9; --bad-soft:#F8E1DE;
+  --good:#2C8655; --s-right:#0E7FB5; --s-left:#B86E00; --warn:#B86E00; --bad:#BE3A2E; --good-soft:#E1F2E8; --warn-soft:#FBEFD9; --bad-soft:#F8E1DE;
   --f-display:"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif;
   --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -31,12 +31,12 @@ if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0D1418; --surface:#152027; --sunk:#1B2830; --ink:#E4ECF0; --muted:#93A5AF; --line:#27363F;
   --accent:#62B6D3; --accent-ink:#06222C; --accent-soft:#183847; --marker:#F2B53A;
-  --good:#5CC48A; --warn:#E5A23D; --bad:#F07467; --good-soft:#163527; --warn-soft:#3A2B12; --bad-soft:#3C1C19;
+  --good:#5CC48A; --s-right:#2F9BCB; --s-left:#C27C10; --warn:#E5A23D; --bad:#F07467; --good-soft:#163527; --warn-soft:#3A2B12; --bad-soft:#3C1C19;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0D1418; --surface:#152027; --sunk:#1B2830; --ink:#E4ECF0; --muted:#93A5AF; --line:#27363F;
   --accent:#62B6D3; --accent-ink:#06222C; --accent-soft:#183847; --marker:#F2B53A;
-  --good:#5CC48A; --warn:#E5A23D; --bad:#F07467; --good-soft:#163527; --warn-soft:#3A2B12; --bad-soft:#3C1C19;
+  --good:#5CC48A; --s-right:#2F9BCB; --s-left:#C27C10; --warn:#E5A23D; --bad:#F07467; --good-soft:#163527; --warn-soft:#3A2B12; --bad-soft:#3C1C19;
   color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -192,7 +192,7 @@ table.t th{font:500 11px var(--f-mono);text-transform:uppercase;color:var(--mute
 
 <script>
 "use strict";
-const APP_VERSION="10.11";
+const APP_VERSION="10.12";
 let lastSyncError=null;
 function showError(msg){
   try{let b=document.getElementById("errBanner");
@@ -1316,7 +1316,7 @@ function viewToday(app){
   <div class="card"><div class="row between"><h2>Office routine</h2><span class="pill acc">${esc(mixLabel(S.plan)||"Workdays")}</span></div>
     <div class="row between"><span><b>Warm-up</b> <span class="small muted">before you start, about ${officeWarmMin(S.plan)} min, no rest</span></span>${off.office_warmup?`<span class="pill good">Done</span>`:`<button class="btn sm primary" id="offW">Mark done</button>`}</div>
     <div class="exgrid">${(S.plan?.office?.warmup||[]).map(exChip).join("")}</div>
-    ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.lunch?`lunch ${esc(d.lunch.start)}–${esc(d.lunch.end)}, `:""}${d.breaks} other break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?`, shoulders up ${d.posture.shoulders_raised_pct}% of the time`:""}.</p>`:""})()}
+    ${(()=>{const d=(S.desk||[]).find(x=>x.date===today());return d?`<p class="small">Desk helper today: arrived ${esc(d.arrival||"–")}, ${d.lunch?`lunch ${esc(d.lunch.start)}–${esc(d.lunch.end)}, `:""}${d.breaks} other break${d.breaks===1?"":"s"}, longest stretch ${d.longest_stretch_min} min${d.posture?.right_raised_pct!=null?`, right shoulder up ${d.posture.right_raised_pct}% of the time`:""}.</p>${d.posture?.change?changeFindings(d.posture.change).slice(0,2).map(x=>`<p class="small muted">${esc(x.text)}.</p>`).join(""):""}`:""})()}
     <div class="row between"><span><b>Breaks</b> <span class="small muted">every 30-45 min, 2-3 min</span></span><span class="row" style="gap:6px"><span class="num">${off.office_breaks||0}</span><button class="btn sm" id="offB">+1 break</button></span></div>
     <div class="exgrid">${(S.plan?.office?.breaks||[]).map(exChip).join("")}</div>
   </div>
@@ -1688,7 +1688,7 @@ function contextPack(){
     daily,workouts,checkins:[...S.checkins].sort((a,b)=>a.date<b.date?-1:1).map(({id,...c})=>c),
     posture:S.posture.map(p=>({date:p.date,view:p.view,metrics:p.metrics,n:p.n,spread:p.spread})),formchecks:S.formchecks.map(f=>({date:f.date,movement:f.movement,summary:String(f.text||"").slice(0,400)})),
     setupChecks:(S.setups||[]).map(x=>({date:x.date,summary:x.analysis?.summary,issues:(x.analysis?.issues||[]).map(i=>({area:i.area,severity:i.severity,fix:i.fix})),experiments:x.experiments})),
-    deskHelperDays:(S.desk||[]).filter(x=>dayDiff(today(),x.date)<=28).map(({id,timeline,...x})=>x),
+    deskHelperDays:(S.desk||[]).filter(x=>dayDiff(today(),x.date)<=28).map(({id,timeline,track,...x})=>x),postureKey:POSTURE_KEY,ownObservations:OBSERVED,
     deskSessions:(S.monitor||[]).map(x=>({date:x.date,start:x.start,durMin:x.durMin,stats:x.stats,tension:[x.tensionStart,x.tensionEnd],summary:String(x.summary||"").slice(0,400)})),
     correlations:correlations(),previousReviews:S.reviews.slice(-3).map(r=>({date:r.date,summary:r.summary,hypotheses:r.hypotheses}))};
 }
@@ -1793,14 +1793,13 @@ const SIT_GUIDE={
     ["Forearms supported","Rest the whole forearm on the desk or on armrests so the shoulders can hang. In a one-year trial with call-centre workers, forearm support plus training roughly halved new neck-shoulder disorders (Rempel 2006).","strong"],
     ["Keyboard and mouse 10-15 cm in","Leave room on the desk in front of them for the forearms. A keyboard right at the desk edge was linked to more neck pain (RR 1.46, Jun 2017 meta-analysis).","moderate"],
     ["Screen top at or a little below eye level, about an arm's length away","A higher screen (gaze about 15° down) felt more comfortable than lower ones, though trapezius activity didn't differ (Straker 2009). If you lean in to read, zoom to 125% instead of moving closer.","moderate"],
-    ["Mouse right next to the keyboard","So the right arm doesn't reach out to the side, which lifts the shoulder.","expert"],
+    ["Mouse in the middle, close to your body","So the right arm doesn't reach out to the side. In a lab study with 12 people, centrally placed devices gave a more neutral shoulder (Lin 2015), and you noticed less tension this way yourself.","moderate"],
     ["Chair: feet flat, seat at a height where the elbows are level with the desk","If the desk can't go lower, raise the chair and use a footrest.","expert"]],
   move:[
     ["Change position before it hurts","No position is harmful in itself; staying in one is. Waterloo's sit-stand research advises switching early and often and found that 2 hours of continuous standing gave half of people back pain.","moderate"],
     ["Sit and stand roughly 1:1, up to 1:3","The Waterloo lab suggests between equal time and three times as much standing as sitting, in 30-45 minute blocks. The helper reminds you every 30 minutes.","moderate"],
     ["Short rest gaps for the shoulders","Office workers whose upper trapezius had few short rests went on to develop trapezius pain more often (Veiersted 1993). Let the arms drop or rest them in your lap for a few seconds whenever you read or think.","moderate"],
     ["A 2-3 minute walk every 30-45 minutes","You've said walking eases it, which makes it the most useful break you can take.","personal"]],
-  ref:"For the webcam reference, set up as above, then sit as you would when relaxed and working: forearms resting, shoulders dropped, looking at the middle of the screen. Do it once sitting and once standing. The helper then mainly watches how long you stay still, and only flags shoulders that stay raised for 3 minutes or a head that stays tipped down for 15.",
   src:[["Slater et al. 2019, 'Sit up straight': time to re-evaluate, JOSPT","https://pubmed.ncbi.nlm.nih.gov/31366294/"],["Jun et al. 2017, risk factors for neck pain in office workers, meta-analysis","https://research.bond.edu.au/en/publications/physical-risk-factors-for-developing-non-specific-neck-pain-in-of/"],["Rempel et al. 2006, forearm support trial","https://www.ucsf.edu/news/2006/04/97843/forearm-supports-reduce-upper-body-pain-linked-computer-use"],["Ariëns et al. 2001, neck flexion and neck pain cohort","https://pmc.ncbi.nlm.nih.gov/articles/PMC1740110"],["Straker et al. 2009, monitor height","https://pubmed.ncbi.nlm.nih.gov/19289868/"],["University of Waterloo, sit-stand ratio","https://uwaterloo.ca/news/how-long-should-you-stand-rather-sit-your-work-station"],["Veiersted et al. 1993, trapezius rest gaps","https://pubmed.ncbi.nlm.nih.gov/8235518"]]};
 function sitGuideCard(){
   const lvl={strong:"Trial evidence",moderate:"Some evidence",expert:"Expert advice",personal:"From your own logs"};
@@ -1808,7 +1807,6 @@ function sitGuideCard(){
   return `<div class="card"><h2>How to sit, stand and set up</h2><p class="small">${esc(SIT_GUIDE.head)}</p>
   <h3 class="small" style="margin:8px 0 2px">Set up the desk</h3><ol>${SIT_GUIDE.setup.map(li).join("")}</ol>
   <h3 class="small" style="margin:8px 0 2px">Keep moving</h3><ol>${SIT_GUIDE.move.map(li).join("")}</ol>
-  <p class="small"><b>Webcam reference.</b> ${esc(SIT_GUIDE.ref)}</p>
   <details><summary class="small" style="cursor:pointer;font-weight:600">Sources</summary><ul class="small">${SIT_GUIDE.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></details></div>`;
 }
 
@@ -1818,14 +1816,14 @@ function viewPosture(app){
   const mine=[...S.posture].sort((a,b)=>b.ts-a.ts);
   const SECS=[["photos","Posture photos"],["monitor","Desk monitor"],["setup","Setup analyzer"],["form","Form check"]];
   const sec=SECS.some(x=>x[0]===psec)?psec:"photos";
-  const intro={photos:"Add 1-3 photos. Claude finds your ear, neck, shoulder, hip, knee and ankle, and the app measures the angles. Drag any marker that looks off. Photos are stored small, privately in your account.",monitor:"How your posture behaves over a real work session.",setup:"Your desk, screens and chair, reviewed against the research.",form:"Get feedback on how you do an exercise."}[sec];
+  const intro={photos:"Add 1-3 photos. Claude finds your ear, neck, shoulder, hip, knee and ankle, and the app measures the angles. Drag any marker that looks off. Photos are stored small, privately in your account.",monitor:"What changes while you work: shoulders, head and distance to the screen, right and left side.",setup:"Your desk, screens and chair, reviewed against the research.",form:"Get feedback on how you do an exercise."}[sec];
   app.innerHTML=`<div class="stack"><h1>Posture & setup</h1><div class="chips" id="psec">${SECS.map(([k,l])=>`<label class="chip"><input type="radio" name="psec" value="${k}" ${k===sec?"checked":""}><span>${esc(l)}</span></label>`).join("")}</div><p class="muted">${esc(intro)}</p></div>
   ${sec==="photos"?`<div class="card"><div class="chips" id="pv">${Object.entries(VIEWS_P).map(([k,v])=>`<label class="chip"><input type="radio" name="pv" value="${k}" ${k===pView?"checked":""}><span>${esc(v.name)}</span></label>`).join("")}</div>
    <details><summary class="small" style="cursor:pointer;font-weight:600">How to take this photo</summary><ol class="small">${V.guide.map(g=>`<li>${esc(g)}</li>`).join("")}</ol></details>
    <label class="btn primary" style="align-self:flex-start">Take or choose photo<input type="file" accept="image/*" id="pFile" multiple hidden></label>
    <p class="small muted">Tip: take 3 photos (step away and back between each) and select them together. Claude marks each one and the app averages them, which smooths out a single odd stance.</p>
    <div id="editor"></div></div>`:""}
-  ${sec==="monitor"?viewMonitorCard():""}
+  ${sec==="monitor"?webcamCard()+viewMonitorCard()+standardCard():""}
   ${sec==="setup"?sitGuideCard()+setupCard():""}
   ${sec==="form"?`<div class="card"><h2>Form check from video</h2><p class="small muted">Film a few reps of an exercise or a slow head turn. The app takes still frames from the video and Claude comments on form. The video itself is not stored.</p>
    <div class="row"><select id="fcMove" style="max-width:260px">${["Chin nod (lying)","Neck rotation left and right","Neck isometrics","Dumbbell row","Shrug","Reverse fly","Desk posture while working","Other"].map(m=>`<option>${m}</option>`).join("")}</select>
@@ -1837,7 +1835,7 @@ function viewPosture(app){
   $$("#pv input").forEach(r=>r.onchange=()=>{pView=r.value;draft=null;render()});
   $("#pFile")&&($("#pFile").onchange=e=>{const fs=[...e.target.files].slice(0,3);if(e.target.files.length>3)toast("Using the first 3 photos");e.target.value="";if(fs.length)loadPhotos(fs)});
   $("#vFile")&&($("#vFile").onchange=e=>{const f=e.target.files[0];if(f)formCheck(f,$("#fcMove").value)});
-  bindMonitorCard();bindSetupCard();
+  bindWebcamCard();bindMonitorCard();bindSetupCard();
   $$("[data-open]").forEach(b=>b.onclick=()=>openSaved(b.dataset.open));
   if(draft)drawEditor();
 }
@@ -1984,6 +1982,260 @@ function extractFrames(file,n){
   });
 }
 
+/* ---------- POSTURE CHANGE WHILE WORKING ----------
+   Front view: angles and cm measured on this device with MediaPipe (phone), or by the desk helper's webcam.
+   Side view: points placed by Claude. Both are compared with the start of the same session or work block. */
+const FRONT_KEYS=["sh","gr","gl","dist","roll","pitch","hy","er","el"];   // same names and order as desk/posture.py KEYS
+const TURNED_DEG=25;   // head turned further than this: the frame is left out of the side comparison
+// lim: smallest change shown as a change. Above the measuring noise, but our own choice.
+const CHANGE_ROWS={
+  front:[["gr","Right shoulder to ear","cm",1.5],["gl","Left shoulder to ear","cm",1.5],["sh","Shoulder line, + = right higher","°",3],["er","Right elbow out to the side","cm",4],["el","Left elbow out to the side","cm",4],["dist_pct","Distance to screen","%",10],["roll","Head tilt, + = to the right","°",5],["pitch","Head nod, + = looking down","°",8]],
+  side:[["cva","Head angle (CVA)","°",5],["scr_pct","Eye to screen","%",10],["gap_pct","Shoulder to ear","%",10]]
+};
+const POSTURE_KEY="posture.change and stats.change compare minutes 'from'-'to' of a work block with that block's own start; d holds median changes. Front view: gr/gl = cm from right/left shoulder up to the ears (negative = shoulder up or head sunk; hy = head height, so a similar negative hy means the head sank), sh = shoulder line in degrees (+ = right higher), er/el = cm the right/left elbow is out to the side, dist_pct = distance to screen in % (negative = closer), roll = head tilt (+ = right), pitch = nod (+ = down). Side view: cva in degrees (negative = head further forward), scr_pct = eye-to-screen distance, gap_pct = shoulder-to-ear height, head = ear height (% of the start gap). typical = the day's middle values. A camera can't show muscle tension.";
+// What he has noticed himself; shown to Claude in reviews and session summaries.
+const OBSERVED=["2026-12-28: neck tension has eased a bit since using a mouse placed centrally, close to the body, moved only with the thumb. He suspects that reaching for and moving a mouse with the right arm is a main cause. An uncontrolled observation: suggest a fair test rather than treating it as proven."];
+const medOf=(rows,k)=>{const v=rows.map(r=>r[k]).filter(x=>x!=null&&!isNaN(x));return v.length&&v.length*2>=rows.length?median(v):null};
+const r2=x=>x==null?null:Math.round(x*100)/100;
+// rows: [{t: minutes, ...values}]. The start is the first quarter after settling in; the rest is split in three.
+function changeFrom(rows,dur,view,photos){
+  const keys=view==="front"?FRONT_KEYS:["cva","scr","gap","ey"];
+  const settle=photos?0:Math.min(15,dur*0.15),q=(dur-settle)/4;   // single photos: nobody is settling in front of a running camera
+  const cut=i=>rows.filter(r=>r.t>=settle+q*i&&(i===3||r.t<settle+q*(i+1)));
+  const first=cut(0);if(first.length<(rows.length<12?1:2))return null;
+  const start=Object.fromEntries(keys.map(k=>[k,medOf(first,k)]));const bins=[];
+  for(let i=1;i<4;i++){const c=cut(i);if(!c.length)continue;
+    const d={};for(const k of keys){const m=medOf(c,k);d[k]=m==null||start[k]==null?null:m-start[k]}
+    if(view==="front")d.dist_pct=d.dist==null?null:100*d.dist/start.dist;
+    else{d.scr_pct=d.scr==null||!start.scr?null:100*d.scr/start.scr;d.gap_pct=d.gap==null||!start.gap?null:100*d.gap/start.gap;d.head=d.ey==null||!start.gap?null:-100*d.ey/start.gap}
+    bins.push({from:Math.round(settle+q*i),to:Math.round(settle+q*(i+1)),n:c.length,d:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,r2(v)]))})}
+  return bins.length?{view,blocks:1,start:Object.fromEntries(keys.map(k=>[k,r2(start[k])])),bins}:null;
+}
+/* Plain sentences for what differs in the last part, each with the time it first showed. */
+function changeFindings(ch){
+  if(!ch?.bins?.length)return [];
+  const view=ch.view||"front",last=ch.bins[ch.bins.length-1],d=last.d,out=[];
+  const lim=Object.fromEntries(CHANGE_ROWS[view].map(([k,,,l])=>[k,l]));
+  const since=test=>{let i=ch.bins.length-1;while(i>0&&test(ch.bins[i-1].d))i--;return ch.bins[i].from};
+  const add=(text,test,shoulder)=>{if(test(d))out.push({text:text+` (from about ${since(test)} min)`,shoulder:!!shoulder})};
+  if(view==="front"){
+    // The gap to the ear also shrinks when the head sinks, so the shoulder itself must be higher for at least half the change.
+    const up=g=>x=>x[g]!=null&&x[g]<=-lim.gr&&(x.hy??0)-x[g]>=lim.gr/2;
+    const R=up("gr"),L=up("gl");
+    if(R(d)&&L(d))add(`Both shoulders come up: right ${r1(-d.gr)} cm, left ${r1(-d.gl)} cm`,x=>R(x)&&L(x),true);
+    else{add(`Your right shoulder comes up ${r1(-d.gr)} cm`,R,true);add(`Your left shoulder comes up ${r1(-d.gl)} cm`,L,true)}
+    if(d.sh!=null)add(`Your shoulders get less even: the ${d.sh>0?"right":"left"} side ends ${r1(Math.abs(d.sh))}° higher than it started`,x=>x.sh!=null&&Math.abs(x.sh)>=lim.sh&&x.sh*d.sh>0,true);
+    add(`Your right elbow moves ${r1(d.er)} cm further out to the side, as when reaching for a mouse`,x=>x.er>=lim.er,true);
+    add(`Your left elbow moves ${r1(d.el)} cm further out to the side`,x=>x.el>=lim.el,true);
+    add(`Your head gets ${Math.round(-d.dist_pct)}% closer to the screen`,x=>x.dist_pct!=null&&x.dist_pct<=-lim.dist_pct);
+    add(`You sink ${r1(-d.hy)} cm lower`,x=>x.hy!=null&&x.hy<=-2.5);
+    if(d.roll!=null)add(`Your head tilts ${r1(Math.abs(d.roll))}° more to the ${d.roll>0?"right":"left"}`,x=>x.roll!=null&&Math.abs(x.roll)>=lim.roll&&x.roll*d.roll>0);
+    add(`You look ${r1(d.pitch)}° further down`,x=>x.pitch>=lim.pitch);
+  }else{
+    add(`Your head moves forward: the angle drops ${r1(-d.cva)}°`,x=>x.cva!=null&&x.cva<=-lim.cva);
+    add(`Your eyes get ${Math.round(-d.scr_pct)}% closer to the screen`,x=>x.scr_pct!=null&&x.scr_pct<=-lim.scr_pct);
+    const up=x=>x.gap_pct!=null&&x.gap_pct<=-lim.gap_pct&&(x.head??0)-x.gap_pct>=lim.gap_pct/2;
+    add(`The shoulder facing the camera comes up: the gap to your ear shrinks ${Math.round(-d.gap_pct)}%`,up,true);
+    add(`Your head sinks toward your shoulders by ${Math.round(-d.gap_pct)}% of the gap`,x=>x.gap_pct!=null&&x.gap_pct<=-lim.gap_pct&&!up(x));
+  }
+  return out;
+}
+const signed=(v,u)=>v==null?"–":(v>0?"+":"")+(u==="%"?Math.round(v):r1(v))+(u==="cm"?" cm":u);
+function changeHtml(ch){
+  if(!ch)return `<p class="small muted">Not enough data to compare yet. It needs a stretch of at least 15 minutes with your face and shoulders in view.</p>`;
+  const view=ch.view||"front",f=changeFindings(ch);
+  const startOf=k=>k==="dist_pct"?(ch.start.dist!=null?"≈ "+Math.round(ch.start.dist)+" cm":"–"):k.endsWith("_pct")?"100%":null;
+  const rows=CHANGE_ROWS[view].filter(([k])=>ch.bins.some(b=>b.d[k]!=null));
+  return `${f.length?`<ul style="margin:0;padding-left:20px">${f.map(x=>`<li>${esc(x.text)}</li>`).join("")}</ul>`:`<p>Nothing changed more than the measuring error. You sat much the same at the end as at the start.</p>`}
+  <div class="tw"><table class="t"><tr><th>Change from the start</th><th>Start</th>${ch.bins.map(b=>`<th style="white-space:nowrap">${b.to?b.from+"–"+b.to:b.from+"+"} min</th>`).join("")}</tr>
+  ${rows.map(([k,l,u,lim])=>`<tr><td>${esc(l)}</td><td class="num" style="white-space:nowrap">${startOf(k)??(ch.start[k]!=null?r1(ch.start[k])+(u==="cm"?" cm":u):"–")}</td>${ch.bins.map(b=>{const v=b.d[k],big=v!=null&&Math.abs(v)>=lim;return `<td class="num" style="white-space:nowrap${big?";font-weight:600;color:var(--ink);background:var(--warn-soft)":""}">${signed(v,u)}</td>`}).join("")}</tr>`).join("")}</table></div>
+  <p class="small muted">Shaded = larger than the measuring error. ${view==="front"?"A smaller shoulder-to-ear distance means the shoulder came up or the head sank.":"A smaller head angle means the head is further forward."}</p>`;
+}
+/* Small line charts. series: [{name,color,pts:[[minute,value]]}]. The pointer reads out the nearest time. */
+function trackChart(title,unit,series,fmtT,minSpan){
+  const all=series.flatMap(s=>s.pts).filter(p=>p[1]!=null);if(all.length<2)return "";
+  const W=320,H=132,pl=34,pr=8,pt=10,pb=22;const vs=all.map(p=>p[1]),ts=all.map(p=>p[0]);
+  let lo=Math.min(...vs),hi=Math.max(...vs);const pad_=Math.max((minSpan-(hi-lo))/2,(hi-lo)*0.1);lo-=pad_;hi+=pad_;
+  const t0=Math.min(...ts),t1=Math.max(...ts,t0+1);const x=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const data=esc(JSON.stringify({t0,t1,pl,pr,W,unit,s:series.map(s=>({n:s.name,p:s.pts.filter(p=>p[1]!=null).map(p=>[p[0],r1(p[1]),fmtT(p[0])])}))}));
+  const gap=Math.max(...series.map(s=>{const g=s.pts.slice(1).map((p,i)=>p[0]-s.pts[i][0]);return g.length?median(g):1}))*2.5;
+  const path=pts=>{let o="",prev=null;for(const [t,v] of pts){if(v==null){prev=null;continue}o+=(prev==null||t-prev>gap?"M":"L")+x(t).toFixed(1)+" "+y(v).toFixed(1);prev=t}return o};
+  return `<figure style="margin:0" class="stack"><figcaption class="small"><b>${esc(title)}</b>${series.length>1?` ${series.map(s=>`<span style="white-space:nowrap;margin-left:6px"><i style="display:inline-block;width:10px;height:3px;border-radius:2px;background:${s.color};vertical-align:middle"></i> ${esc(s.name)}</span>`).join("")}`:""}</figcaption>
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)} over time" data-track="${data}" style="touch-action:pan-y">
+  ${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-5}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${hi-lo<8?r1(v):Math.round(v)}</text>`).join("")}
+  ${series.map(s=>`<path d="${path(s.pts)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${s.pts.filter(p=>p[1]!=null).length<13?s.pts.filter(p=>p[1]!=null).map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${s.color}"/>`).join(""):""}`).join("")}
+  <line class="cross" y1="${pt}" y2="${H-pb}" stroke="var(--muted)" visibility="hidden"/>
+  <text x="${pl}" y="${H-6}" font-size="11" fill="var(--muted)">${esc(fmtT(t0))}</text><text x="${W-pr}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--muted)">${esc(fmtT(t1))}</text></svg></div>
+  <span class="small muted readout" aria-live="off">Touch or point at the line to read values</span></figure>`;
+}
+document.addEventListener("pointermove",trackRead);document.addEventListener("pointerdown",trackRead);
+function trackRead(e){
+  const svg=e.target.closest?.("svg[data-track]");if(!svg)return;
+  const D=JSON.parse(svg.dataset.track),b=svg.getBoundingClientRect();
+  const t=D.t0+((e.clientX-b.left)/b.width*D.W-D.pl)/(D.W-D.pl-D.pr)*(D.t1-D.t0);
+  const pts=D.s.flatMap(s=>s.p);const n=pts.reduce((a,p)=>Math.abs(p[0]-t)<Math.abs(a[0]-t)?p:a);
+  const c=$(".cross",svg),cx=D.pl+(n[0]-D.t0)/(D.t1-D.t0)*(D.W-D.pl-D.pr);c.setAttribute("x1",cx);c.setAttribute("x2",cx);c.setAttribute("visibility","visible");
+  const u=D.unit==="°"?"°":" "+D.unit;
+  svg.closest("figure").querySelector(".readout").textContent=n[2]+": "+D.s.map(s=>{const p=s.p.find(q=>q[0]===n[0]);return p?(D.s.length>1?s.n+" ":"")+p[1]+u:null}).filter(Boolean).join(", ");
+}
+// rows: [{t, sh, gr, …}]
+function frontCharts(rows,fmtT){
+  const S1=(k,name,color)=>({name,color,pts:rows.map(r=>[r.t,r[k]])});const A="var(--s-right)",B="var(--s-left)";
+  return `<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+  ${trackChart("Shoulder to ear, cm","cm",[S1("gr","Right",A),S1("gl","Left",B)],fmtT,4)}
+  ${trackChart("Shoulder line, ° (up = right higher)","°",[S1("sh","Shoulder line",A)],fmtT,6)}
+  ${rows.some(r=>r.er!=null)?trackChart("Elbow out to the side, cm","cm",[S1("er","Right",A),S1("el","Left",B)],fmtT,8):""}
+  ${trackChart("Distance to screen, cm (rough)","cm",[S1("dist","Distance",A)],fmtT,16)}</div>`;
+}
+const hmMin=s=>{const [h,m]=s.split(":").map(Number);return h*60+m};
+const minHm=t=>pad(Math.floor(t/60)%24)+":"+pad(Math.round(t)%60);
+const deskWithPosture=()=>[...(S.desk||[])].filter(d=>d.posture?.change||d.posture?.typical).sort((a,b)=>a.date<b.date?1:-1);
+/* Is the right shoulder level and staying down? Answered from one day of webcam data. */
+function rightShoulderText(p){
+  const out=[];const ty=p.typical;
+  if(ty?.sh!=null)out.push(Math.abs(ty.sh)<3?`Level with the left (${signed(ty.sh,"°")}).`:`The ${ty.sh>0?"right":"left"} shoulder sat ${r1(Math.abs(ty.sh))}° higher than the other for most of the day.`);
+  if(p.right_raised_pct!=null)out.push(p.right_raised_pct<10?"It stayed down through your work blocks.":`Higher than at the start of the work block ${p.right_raised_pct}% of the time (left: ${p.left_raised_pct}%).`);
+  return out.join(" ");
+}
+let wcDay=null;
+function webcamCard(){
+  const days=deskWithPosture();
+  if(!days.length)return `<div class="card"><div class="row between"><h2>While you work: webcam</h2><span class="pill">No data yet</span></div>
+   <p class="small">Turn on <b>Webcam posture tracking</b> in the desk helper's tray menu. There is nothing to calibrate. It compares every work block with its own start, so you see if a shoulder creeps up or your head moves closer to the screen as time passes.</p></div>`;
+  const d=days.find(x=>x.date===wcDay)||days[0],p=d.posture;
+  const rows=(d.track||[]).map(r=>({t:hmMin(r[0]),...Object.fromEntries(FRONT_KEYS.map((k,i)=>[k,r[i+1]]))}));
+  const last=c=>c?.bins?.[c.bins.length-1]?.d;const recent=days.filter(x=>last(x.posture.change)).slice(0,10);
+  return `<div class="card" id="wcCard"><div class="row between"><h2>While you work: webcam</h2><select id="wcDay" aria-label="Day" style="max-width:150px;padding:6px">${days.slice(0,30).map(x=>`<option value="${x.date}" ${x===d?"selected":""}>${esc(fmtD(x.date))}</option>`).join("")}</select></div>
+   <div class="notice acc"><b>Right shoulder</b><span class="small">${esc(rightShoulderText(p)||"Not enough data this day.")}</span></div>
+   <h3>What changes as a work block goes on</h3>${changeHtml(p.change)}
+   ${p.change?`<p class="small muted">Average of ${p.change.blocks} work block${p.change.blocks===1?"":"s"}. A block starts when you sit down after a break or switch between sitting and standing.</p>`:""}
+   ${rows.length>1?`<h3>Through the day</h3>${frontCharts(rows,minHm)}`:""}
+   ${p.turned_right_pct+p.turned_left_pct>=10?`<p class="small">Head turned to the side: right ${p.turned_right_pct}%, left ${p.turned_left_pct}% of the time. If one side dominates, move that screen toward the middle.</p>`:""}
+   ${recent.length>1?`<h3>Late in a work block, day by day</h3><div class="tw"><table class="t"><tr><th>Day</th><th>Right to ear</th><th>Left to ear</th><th>Shoulder line</th><th>Right elbow out</th><th>To screen</th></tr>${recent.map(x=>{const v=last(x.posture.change);return `<tr><td>${esc(fmtD(x.date))}</td><td class="num">${signed(v.gr,"cm")}</td><td class="num">${signed(v.gl,"cm")}</td><td class="num">${signed(v.sh,"°")}</td><td class="num">${signed(v.er,"cm")}</td><td class="num">${signed(v.dist_pct,"%")}</td></tr>`}).join("")}</table></div>`:""}
+   <p class="small muted">The webcam sees where your shoulder is, not whether the muscle is relaxed. A camera that sits crooked looks like uneven shoulders. Forward bend of the neck needs the phone from the side.</p></div>`;
+}
+function bindWebcamCard(){const s=$("#wcDay");if(s)s.onchange=()=>{wcDay=s.value;const c=$("#wcCard");c.outerHTML=webcamCard();bindWebcamCard()}}
+
+/* Good desk posture from published guidance, drawn from the front and the side. */
+const DESK_STD={
+  rows:[
+    ["Shoulders","Relaxed and level, upper arms hanging at your sides","sh",v=>Math.abs(v)<3,"In one study people were 1.5° off level on average, give or take 1.6°","OSHA; Raine & Twomey 1994"],
+    ["Head","Level, facing forward, in line with the body","roll",v=>Math.abs(v)<5,"","OSHA"],
+    ["Distance to the screen","50-100 cm","dist",v=>v>=50&&v<=100,"Webcam distance is rough","OSHA"],
+    ["Head angle from the side (CVA)","No agreed limit. About 50° is a common rough cut-off","cva",v=>v>=50,"People vary a lot. In one office study the angle fell when they worked, more in those with neck pain (to 23° against 28°, measured in its own way)","Nejati 2014"],
+    ["Elbows","Close to the body, bent 90-120°",null,null,"","OSHA"],
+    ["Top of the screen","At or a little below eye level",null,null,"","OSHA"]],
+  src:[["OSHA, good working positions","https://osha.gov/etools/computer-workstations/positions"],["OSHA, monitors","https://www.osha.gov/etools/computer-workstations/components/monitors"],["Singla et al. 2017, review of upper body posture angles (includes Raine & Twomey)","https://pmc.ncbi.nlm.nih.gov/articles/PMC5446097"],["Nejati et al. 2014, office workers with and without neck pain","https://pmc.ncbi.nlm.nih.gov/articles/PMC4154278"],["Christensen et al. 2023, slumped sitting and forearm support","https://vbn.aau.dk/ws/files/521280092/1_s2.0_S0003687023000583_main.pdf"],["Lin et al. 2015, mouse designs and shoulder posture","https://researchprofiles.kettering.edu/en/publications/evaluating-the-effect-of-four-different-pointing-device-designs-o/"]]};
+function deskFigures(){
+  const T=(x,y,t,a="start")=>`<text x="${x}" y="${y}" font-size="11" fill="var(--muted)" text-anchor="${a}">${t}</text>`;
+  const b=`stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"`,g=`stroke="var(--good)" stroke-width="2" stroke-dasharray="5 4" fill="none"`,f=`stroke="var(--muted)" stroke-width="3" stroke-linecap="round" fill="none"`;
+  return `<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+  <figure style="margin:0"><svg viewBox="0 0 280 210" role="img" aria-label="Front view: level head and shoulders, upper arms hanging, mouse close to the middle" style="width:100%;height:auto">
+   <circle cx="140" cy="50" r="24" ${b}/><path d="M140 74V92M94 96H186M94 96L86 146L124 162M186 96L194 146L156 162M94 96L108 176M186 96L172 176" ${b}/>
+   <path d="M66 96H214M106 50H174" ${g}/>${T(218,100,"level")}${T(180,54,"level")}<path d="M50 168H230" ${f}/><rect x="112" y="156" width="56" height="7" rx="3" fill="var(--muted)"/>${T(140,190,"hands and mouse close to the middle","middle")}</svg><figcaption class="small muted">From the front</figcaption></figure>
+  <figure style="margin:0"><svg viewBox="0 0 280 210" role="img" aria-label="Side view: ear roughly over the shoulder, elbows bent about 100 degrees, screen 50 to 100 cm away with its top at eye level" style="width:100%;height:auto">
+   <circle cx="92" cy="44" r="20" ${b}/><path d="M84 64L78 82L74 142H118V190M78 82L88 122L134 116" ${b}/><path d="M58 78V146M58 146H112" ${f}/><path d="M120 124H262M250 124V190" ${f}/><path d="M218 40V100M218 100V122" ${f}/>
+   <path d="M112 42H214" ${g}/>${T(163,34,"50-100 cm","middle")}<path d="M78 82L90 46M78 82H112" ${g}/>${T(110,76,"about 50°")}${T(150,144,"forearm supported")}</svg><figcaption class="small muted">From the side</figcaption></figure></div>`;
+}
+function standardCard(){
+  const day=deskWithPosture().find(d=>d.posture.typical),ty=day?.posture.typical||{};
+  const cvaSrc=[...(S.monitor||[]).filter(s=>s.stats?.median!=null).map(s=>({ts:s.ts,v:s.stats.median})),...S.posture.filter(p=>p.view==="side_sit"&&p.metrics?.cva!=null).map(p=>({ts:p.ts,v:p.metrics.cva}))].sort((a,b)=>b.ts-a.ts)[0];
+  const you={sh:ty.sh,roll:ty.roll,dist:ty.dist,cva:cvaSrc?.v};const unit={dist:" cm"};
+  return `<div class="card"><h2>Good posture at the computer</h2><p class="small">This is general guidance, so you don't set a reference yourself. No single posture is proven to prevent neck pain. Use it to spot something clearly off, and use the changes over time as the main result.</p>
+  ${deskFigures()}
+  <div class="tw"><table class="t"><tr><th>What</th><th>Guidance</th><th>You</th></tr>${DESK_STD.rows.map(([n,g,k,ok,note,src])=>{const v=k?you[k]:null;return `<tr><td>${esc(n)}</td><td>${esc(g)}<div class="small muted">${note?esc(note)+". ":""}${esc(src)}</div></td><td class="num" style="white-space:nowrap">${v==null?"–":(k==="dist"?"≈ "+Math.round(v):r1(v))+(unit[k]||"°")+`<div class="small" style="color:var(--${ok(v)?"good":"warn"})">${ok(v)?"✓ within":"! outside"}</div>`}</td></tr>`}).join("")}</table></div>
+  ${day?`<p class="small muted">Your webcam values are the middle of ${esc(fmtD(day.date))}.</p>`:""}
+  <p class="small"><b>Your mouse.</b> You noticed less tension with a mouse in the middle, close to your body. That fits a small lab study (12 people): devices placed centrally gave a more neutral shoulder than a mouse at the side. It isn't proof for your neck. A fair test is two weeks with each mouse while you log desk tension and compare the right shoulder here.</p>
+  <details><summary class="small" style="cursor:pointer;font-weight:600">Sources</summary><ul class="small">${DESK_STD.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></details></div>`;
+}
+
+/* Front view on this device. Code and wasm come from ./vision, the two models (13 MB) from Google; no picture leaves the device. */
+let _vision=null;
+function visionLoad(){
+  if(!_vision)_vision=(async()=>{
+    const V=await import("./vision/vision_bundle.mjs");const files=await V.FilesetResolver.forVisionTasks(new URL("./vision/wasm",location.href).href);
+    const M="https://storage.googleapis.com/mediapipe-models/";
+    const face=await V.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:M+"face_landmarker/face_landmarker/float16/latest/face_landmarker.task"},outputFacialTransformationMatrixes:true});
+    const pose=await V.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:M+"pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task"}});
+    return {face,pose};
+  })().catch(e=>{_vision=null;throw e});
+  return _vision;
+}
+/* The same measurements as desk/posture.py measure(); keep the two in step. CAM_VFOV_PHONE only scales the distance in cm. */
+const FACE_VFOV=63,CAM_VFOV_PHONE=60;
+function frontValues(m,lm,w,h){
+  const M=(r,c)=>m[c*4+r],L=lm[11],R=lm[12],tan=d=>Math.tan(d*Math.PI/360);
+  for(const p of [L,R])if((p.visibility??1)<0.5||p.x<0||p.x>1||p.y>1)return null;
+  const depth=-M(2,3);if(!(depth>0))return null;
+  const px=h/2/tan(FACE_VFOV)/depth,lx=L.x*w,ly=L.y*h,rx=R.x*w,ry=R.y*h,ey=(lm[7].y+lm[8].y)/2*h;
+  if(lx-rx<20)return null;
+  const el=(p,sx,s)=>(p.visibility??1)<0.5||p.x<0||p.x>1||p.y<0||p.y>1?null:(p.x*w-sx)*s/px;
+  return {sh:deg(Math.atan2(ly-ry,lx-rx)),gr:(ry-ey)/px,gl:(ly-ey)/px,dist:depth*tan(FACE_VFOV)/tan(CAM_VFOV_PHONE),roll:deg(Math.atan2(M(1,0),M(0,0))),pitch:deg(Math.atan2(M(2,1),M(2,2))),
+    yaw:deg(Math.asin(Math.max(-1,Math.min(1,-M(2,0)/Math.hypot(M(0,0),M(1,0),M(2,0)))))),hy:(h/2-ey)/px,er:el(lm[14],rx,-1),el:el(lm[13],lx,1)};
+}
+async function measureFront(canvas){
+  const V=await visionLoad(),w=canvas.width,h=canvas.height;const lm=V.pose.detect(canvas).landmarks?.[0];if(!lm)return null;
+  // The face model misses faces that are small in the picture, so give it a square around the head.
+  const side=Math.round(1.6*Math.hypot((lm[11].x-lm[12].x)*w,(lm[11].y-lm[12].y)*h));if(side<60)return null;
+  const c=document.createElement("canvas");c.width=c.height=512;const k=512/side;
+  c.getContext("2d").drawImage(canvas,((lm[7].x+lm[8].x)/2*w-side/2)*-k,((lm[7].y+lm[8].y)/2*h-side/2)*-k,w*k,h*k);
+  const m=V.face.detect(c).facialTransformationMatrixes?.[0]?.data;if(!m)return null;
+  const M=[...m];M[14]*=h/side;   // distance as if the whole picture had been used
+  return frontValues(M,lm,w,h);
+}
+// One row per minute from [{t, v: values or null}].
+function minuteRows(samples){
+  const g={};for(const s of samples)(g[Math.floor(s.t)]??=[]).push(s);
+  return Object.entries(g).map(([m,l])=>{const ok=l.filter(s=>s.v&&Math.abs(s.v.yaw)<=TURNED_DEG).map(s=>s.v);
+    return {t:+m,present:l.some(s=>s.v),...(ok.length?Object.fromEntries(FRONT_KEYS.map(k=>[k,r2(medOf(ok,k))])):{})}}).sort((a,b)=>a.t-b.t);
+}
+function frontStats(rows,dur,photos){
+  const ok=rows.filter(r=>r.sh!=null);
+  return {view:"front",n:rows.length,usable:ok.length,median:null,drift:null,typical:Object.fromEntries(FRONT_KEYS.map(k=>[k,r2(medOf(ok,k))])),change:changeFrom(ok,dur,"front",photos)};
+}
+function sessionHtml(s){   // one saved session, front or side
+  if(s.stats?.view==="front")return `${changeHtml(s.stats.change)}${frontCharts(s.frames.filter(r=>r.sh!=null),t=>clockAt(s.start,t))}`;
+  return `${s.stats?.change?changeHtml(s.stats.change):""}${monChart(s.frames,s.start,s.durMin)}${monStatsHtml(s.stats)}`;
+}
+/* samples: [{t, v}] already measured, or frames: [{t, canvas}] to measure now. */
+async function runFront({samples,frames,durMin,interval,source}){
+  const status=$("#monStatus"),out=$("#monOut");if(mon.busy)return;
+  mon.busy=true;mon.ctrl=new AbortController();const signal=mon.ctrl.signal;const stopBtn=$("#monStop");if(stopBtn)stopBtn.hidden=false;const finish=()=>{mon.busy=false;if(stopBtn)stopBtn.hidden=true};
+  const val=id=>$(id)?.value??"";const date=val("#monDate")||today(),start=val("#monStart"),t0=val("#monT0"),t1=val("#monT1"),note=val("#monNote").trim();
+  out.innerHTML="";
+  if(!samples){samples=[];
+    try{for(let i=0;i<frames.length;i++){if(signal.aborted)return;status.innerHTML=`<span class="spin"></span> Measuring picture ${i+1} of ${frames.length} on this device…`;await new Promise(r=>setTimeout(r));samples.push({t:frames[i].t,v:await measureFront(frames[i].canvas)})}}
+    catch(e){finish();status.textContent="Couldn't load the measuring tool. Check your connection and try again.";return}
+  }
+  const rows=minuteRows(samples),stats=frontStats(rows,durMin,source==="photos");
+  if(stats.usable<4){finish();status.textContent=`Your face and both shoulders were only visible in ${stats.usable} of ${rows.length} pictures. Put the phone in front of you, further back, and try again.`;return}
+  const rec={date,ts:Date.now(),start,durMin:Math.round(durMin),interval,note,source,tensionStart:t0===""?null:+t0,tensionEnd:t1===""?null:+t1,frames:rows,stats,thumbs:[],summary:null};
+  out.innerHTML=sessionHtml(rec)+`<div id="monSum"></div>`;
+  const sample=await getSample();
+  if(sample){
+    status.innerHTML=`<span class="spin"></span> Writing the session summary…`;
+    try{const r=await sample(frontPrompt(rec),{modelTier:"complex",signal,onText:({text})=>{const el=$("#monSum");if(el)el.innerHTML=`<div class="ai">${aiHtml(text)}</div>`}});rec.summary=r.text}
+    catch(e){if(signal.aborted)return;const el=$("#monSum");if(el)el.innerHTML=`<p class="small" style="color:var(--bad)">${esc(sampleErr(e))} The measurements are still saved.</p>`}
+  }
+  await save("monitor",rec);finish();if($("#monStatus"))$("#monStatus").textContent="Session saved.";
+  $("#monSum")?.insertAdjacentHTML("beforeend",`<div class="row"><button class="btn sm" id="monDone">Done</button></div>`);if($("#monDone"))$("#monDone").onclick=()=>render();
+}
+function frontPrompt(rec){
+  return `You are the posture coach inside a personal neck-pain and tension-headache app. Be critical, evidence-based and practical, and say what the data cannot show.
+${EVIDENCE_BRIEF}
+Key framing: no single sitting posture is proven to cause neck pain. What he wants to know is what CHANGES while he works, and whether his right shoulder stays level and down. ${POSTURE_KEY}
+His own observations: ${JSON.stringify(OBSERVED)}
+Front-view session: ${rec.date}, started ${rec.start||"unknown"}, ${rec.durMin} min. Activity: ${rec.note||"not given"}. Neck tension start ${rec.tensionStart??"?"} / end ${rec.tensionEnd??"?"} (0-10).
+Measured on the device (about 1-2 degrees and 0.5-1 cm error): ${JSON.stringify(rec.stats)}
+Per minute: ${JSON.stringify(rec.frames.length>60?rec.frames.filter((_,i)=>i%Math.ceil(rec.frames.length/60)===0):rec.frames)}
+Earlier sessions: ${JSON.stringify((S.monitor||[]).slice(-6).map(s=>({date:s.date,view:s.stats?.view||"side",change:s.stats?.change,tension:[s.tensionStart,s.tensionEnd]})))}
+Write plain text, under 160 words, bullets with "- " allowed, no other markdown:
+1. What changed during the session and when, right shoulder first. Say so if nothing changed beyond the measuring error.
+2. Left/right differences.
+3. One change to test before the next recording.
+4. One sentence on how confident this is.`;
+}
+
 /* ---------- DESK MONITOR ---------- */
 let mon={busy:false,result:null,frames:null,ctrl:null};
 function extractAt(file,fracs,maxSide){
@@ -2044,13 +2296,15 @@ function viewMonitorCard(){
   const sessions=[...(S.monitor||[])].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts-b.ts));
   const now=new Date();const def=pad(Math.max(0,now.getHours()-2))+":"+pad(now.getMinutes());
   const trend=sessions.filter(s=>s.stats?.median!=null).map(s=>({d:s.date,v:s.stats.median}));
-  return `<div class="card" id="monCard"><div class="row between"><h2>Desk posture monitor</h2><span class="pill acc">Claude</span></div>
-   <p class="small muted">Film yourself side-on while you work, live with this phone or from a recording. The app takes one still every few minutes, Claude reads your head and neck position in each, and you see whether your posture is off from the start, drifts as you tire, or drops in certain periods.</p>
+  return `<div class="card" id="monCard"><div class="row between"><h2>While you work: phone</h2></div>
+   <p class="small muted">Film a work session with your phone, or add photos taken during the day. Everything is compared with the start of the same session, so there is no reference to set.</p>
+   <div class="chips" id="monView">${[["side","From the side"],["front","From the front"]].map(([k,l])=>`<label class="chip"><input type="radio" name="monView" value="${k}" ${k===monView?"checked":""}><span>${l}</span></label>`).join("")}</div>
+   <p class="small">${monView==="front"?"<b>Front:</b> right and left shoulder, shoulder line, elbow reach, head tilt and distance to the screen. Measured on this device, and no picture is sent anywhere. The first time it downloads about 27 MB.":"<b>Side:</b> how far your head moves forward and how close you get to the screen. The webcam can't see this. Claude reads the stills."}</p>
    <details><summary class="small" style="cursor:pointer;font-weight:600">How to record</summary><ol class="small">
-    <li>Phone on a shelf or tripod, exactly side-on to you, at shoulder height, 1.5-2 m away. Plug it into a charger.</li>
+    <li>${monView==="front"?"Phone straight in front of you, next to or above the screen, level and at eye height. Face, both shoulders and preferably both elbows in view.":"Phone on a shelf or tripod, exactly side-on to you, at shoulder height, 1.5-2 m away."} Plug it into a charger and don't move it during the session.</li>
     <li>Use the camera's <b>Time-lapse</b> mode. Two hours becomes a short, small clip. Normal video works too but files get big.</li>
-    <li>Ear, neck and shoulder should be visible. Hair up, no hood, and a chair back below shoulder height if possible.</li>
-    <li>Frame it so colleagues and readable screens are out of the picture. The video stays on your phone; only the stills go to Claude.</li>
+    ${monView==="front"?"":"<li>Ear, neck and shoulder should be visible, and the screen too, so the app can tell if you move closer. A chair back below shoulder height helps.</li>"}
+    <li>Frame it so colleagues and readable screens are out of the picture. The video stays on your phone${monView==="front"?"":"; only the stills go to Claude"}.</li>
     <li>Start, then forget about it and work normally for 1-2 hours or more. The first 15 minutes are ignored, since everyone sits up straight when filmed.</li></ol></details>
    <div class="row" style="gap:12px;align-items:flex-end">
     <label class="stack" style="gap:2px"><span class="label">Date</span><input type="date" id="monDate" value="${today()}" max="${today()}" style="max-width:160px"></label>
@@ -2064,24 +2318,27 @@ function viewMonitorCard(){
     <label class="stack" style="gap:2px;flex:1;min-width:160px"><span class="label">What were you doing?</span><input type="text" id="monNote" placeholder="Coding, meetings, laptop only…"></label>
    </div>
    <p class="small muted">"Real length" is how long you actually recorded. Leave it empty for normal video; for time-lapse it is needed, since the clip is sped up.</p>
-   <div class="row"><button class="btn primary" id="liveStart">Film live with this phone</button><label class="btn">Choose recording<input type="file" accept="video/*" id="monFile" hidden></label><button class="btn ghost" id="monStop" hidden>Cancel</button></div>
-   <p class="small muted"><b>Live</b>: prop the phone side-on, plug it in and tap the button. The app takes one still every few minutes (the "Frame every" setting), keeps the screen on and saves no video. Leave Neck Lab open in front; if you switch apps or lock the phone, it pauses. Tap <b>Stop and analyse</b> when you're done.</p>
+   <div class="row"><button class="btn primary" id="liveStart">Film live with this phone</button><label class="btn">Choose recording<input type="file" accept="video/*" id="monFile" hidden></label><label class="btn">Choose photos<input type="file" accept="image/*" multiple id="monPics" hidden></label><button class="btn ghost" id="monStop" hidden>Cancel</button></div>
+   <p class="small muted"><b>Live</b>: prop the phone ${monView==="front"?"in front of you":"side-on"}, plug it in and tap the button. The app ${monView==="front"?"measures you every 10 seconds":`takes one still every few minutes (the "Frame every" setting)`}, keeps the screen on and saves no video. Leave Neck Lab open in front; if you switch apps or lock the phone, it pauses. Tap <b>Stop and analyse</b> when you're done. <b>Photos</b>: at least 4 from the same spot, taken over the day. The app reads the times from the files.</p>
    <div id="livePanel" hidden class="stack" style="gap:8px"><div class="row" style="gap:10px;align-items:flex-start"><div id="liveVidBox" style="width:140px"></div>
     <div class="stack" style="gap:6px"><span class="small" id="liveStat">Starting camera…</span><select id="liveFacing" style="max-width:180px;padding:6px"><option value="user">Front camera</option><option value="environment">Back camera</option></select>
     <div class="row"><button class="btn primary sm" id="liveStop">Stop and analyse</button><button class="btn ghost sm" id="liveCancel">Cancel</button></div></div></div>
-    <p class="small muted">Check the preview: ear, neck and shoulder in view, you seen exactly from the side, no colleagues or readable screens in the shot.</p></div>
+    <p class="small muted">Check the preview: ${monView==="front"?"face and both shoulders in view, phone level":"ear, neck and shoulder in view, you seen exactly from the side"}, no colleagues or readable screens in the shot.</p></div>
    <p class="small" id="monStatus"></p><div id="monOut"></div>
    ${sessions.length?`<h3>Your sessions</h3>${trend.length>1?lineChart(trend,"Typical desk head angle per session","°"):""}
-    <div class="list">${[...sessions].reverse().map(s=>`<details><summary class="row between" style="cursor:pointer"><span><b>${esc(fmtD(s.date))}</b> <span class="small muted">${esc(s.start||"")} · ${Math.round(s.durMin)} min</span></span><span class="num small">${s.stats?.median!=null?r1(s.stats.median)+"°":"–"}${s.stats?.drift!=null?` · drift ${s.stats.drift>0?"+":""}${r1(s.stats.drift)}°`:""}</span></summary>
-      <div class="stack" style="padding-top:8px">${monChart(s.frames,s.start,s.durMin)}${monStatsHtml(s.stats)}${s.thumbs?.length?`<div class="thumbs">${s.thumbs.map(t=>`<figure><img src="${t.img}" alt="Frame at ${esc(clockAt(s.start,t.t))}" style="aspect-ratio:auto"><figcaption class="num">${esc(clockAt(s.start,t.t))}${t.cva!=null?" · "+r1(t.cva)+"°":""}</figcaption></figure>`).join("")}</div>`:""}
+    <div class="list">${[...sessions].reverse().map(s=>`<details><summary class="row between" style="cursor:pointer"><span><b>${esc(fmtD(s.date))}</b> <span class="small muted">${esc(s.start||"")} · ${Math.round(s.durMin)} min</span></span><span class="num small">${s.stats?.view==="front"?"front view":s.stats?.median!=null?r1(s.stats.median)+"°":"–"}${s.stats?.drift!=null?` · drift ${s.stats.drift>0?"+":""}${r1(s.stats.drift)}°`:""}</span></summary>
+      <div class="stack" style="padding-top:8px">${sessionHtml(s)}${s.thumbs?.length?`<div class="thumbs">${s.thumbs.map(t=>`<figure><img src="${t.img}" alt="Frame at ${esc(clockAt(s.start,t.t))}" style="aspect-ratio:auto"><figcaption class="num">${esc(clockAt(s.start,t.t))}${t.cva!=null?" · "+r1(t.cva)+"°":""}</figcaption></figure>`).join("")}</div>`:""}
       ${s.summary?`<div class="ai">${aiHtml(s.summary)}</div>`:""}<div><button class="btn sm danger" data-delmon="${esc(s.id)}">Delete session</button></div></div></details>`).join("")}</div>`:""}
   </div>`;
 }
-let live=null;
+let live=null,monView="side";
 function liveTick(){if(!live||!live.stream)return;const v=live.vid;if(!v||!v.videoWidth)return;
-  const s=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement("canvas");c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
-  const t=(Date.now()-live.t0)/60000;c.toBlob(b=>{live.frames.push({blob:b,canvas:c,w:c.width,h:c.height,t});liveStatus()},"image/jpeg",0.82)}
-function liveStatus(){const el=$("#liveStat");if(el&&live)el.textContent=`Recording · ${Math.round((Date.now()-live.t0)/60000)} min · ${live.frames.length} stills${document.hidden?" · paused while the app is in the background":""}`}
+  const s=Math.min(1,(live.view==="front"?1280:640)/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement("canvas");c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  const t=(Date.now()-live.t0)/60000;
+  if(live.view==="front"){const L=live;if(L.measuring)return;L.measuring=true;
+    measureFront(c).then(v=>{L.err=null;L.samples.push({t,v})}).catch(()=>{L.err="Couldn't load the measuring tool. Check your connection."}).finally(()=>{L.measuring=false;liveStatus()});return}
+  c.toBlob(b=>{live.frames.push({blob:b,canvas:c,w:c.width,h:c.height,t});liveStatus()},"image/jpeg",0.82)}
+function liveStatus(){const el=$("#liveStat");if(el&&live)el.textContent=`Recording · ${Math.round((Date.now()-live.t0)/60000)} min · ${live.view==="front"?(live.err||(live.samples.length?live.samples.length+" looks · "+(live.samples.at(-1).v?"sees you well":"can't see your face and both shoulders"):"getting ready…")):live.frames.length+" stills"}${document.hidden?" · paused while the app is in the background":""}`}
 async function liveCam(){
   if(live.stream)live.stream.getTracks().forEach(t=>t.stop());
   live.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:live.facing,width:{ideal:1280}},audio:false});
@@ -2095,7 +2352,7 @@ async function liveBegin(){
   if(!navigator.mediaDevices?.getUserMedia){toast("This browser can't use the camera here");return}
   if(mon.busy||live)return;
   const interval=+$("#monInt").value||5;
-  live={frames:[],t0:Date.now(),interval,facing:"user",stream:null,timer:null,clock:null,wake:null};
+  live={view:monView,samples:[],frames:[],t0:Date.now(),interval,facing:"user",stream:null,timer:null,clock:null,wake:null};
   $("#livePanel").hidden=false;$("#liveStart").disabled=true;
   const n=new Date();$("#monDate").value=today();$("#monStart").value=pad(n.getHours())+":"+pad(n.getMinutes());
   try{await liveCam()}catch(e){liveEnd();$("#livePanel").hidden=true;$("#liveStart").disabled=false;toast("Camera blocked. Allow camera access for this site and try again.");return}
@@ -2103,7 +2360,7 @@ async function liveBegin(){
   live.vis=()=>{if(!live)return;if(!document.hidden){liveWake();liveCam().catch(()=>{})}liveStatus()};
   document.addEventListener("visibilitychange",live.vis);
   setTimeout(liveTick,4000);
-  live.timer=setInterval(liveTick,interval*60000);live.clock=setInterval(liveStatus,20000);liveStatus();
+  live.timer=setInterval(liveTick,live.view==="front"?10000:interval*60000);live.clock=setInterval(liveStatus,20000);liveStatus();
 }
 function bindLive(){
   const b=$("#liveStart");if(!b)return;
@@ -2112,6 +2369,8 @@ function bindLive(){
   $("#liveFacing").onchange=async e=>{if(!live)return;live.facing=e.target.value;try{await liveCam()}catch(err){toast("Couldn't switch camera")}};
   $("#liveCancel").onclick=()=>{liveEnd();$("#livePanel").hidden=true;b.disabled=false};
   $("#liveStop").onclick=()=>{if(!live)return;liveTick();setTimeout(()=>{const l=liveEnd();$("#livePanel").hidden=true;b.disabled=false;
+    if(l.view==="front"){const dur=(Date.now()-l.t0)/60000;if(dur<8){toast("Too short: film at least 8 minutes to see a change");return}
+      runFront({samples:l.samples,durMin:dur,interval:null,source:"live"});return}
     const t0=l.frames[0]?.t||0;l.frames.forEach(f=>f.t-=t0);const durMin=Math.max((Date.now()-l.t0)/60000-t0,(l.frames.at(-1)?.t||0));if(l.frames.length<4){toast("Too short: record at least 4 stills (about "+4*l.interval+" min)");return}
     runMonitor({live:true,frames:l.frames,durMin,interval:l.interval})},400)};
 }
@@ -2119,8 +2378,24 @@ function bindMonitorCard(){
   bindLive();
   const f=$("#monFile");if(!f)return;
   f.onchange=e=>{const file=e.target.files[0];e.target.value="";if(file)runMonitor(file)};
+  $("#monPics").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)monitorPhotos(fs)};
+  $$("#monView input").forEach(r=>r.onchange=()=>{if(live||mon.busy){toast("Finish this session first");r.checked=false;$(`#monView input[value="${monView}"]`).checked=true;return}monView=r.value;const c=$("#monCard");c.outerHTML=viewMonitorCard();bindMonitorCard()});
   const st=$("#monStop");if(st)st.onclick=()=>{mon.ctrl?.abort();mon.busy=false;st.hidden=true;$("#monStatus").textContent="Cancelled."};
   $$("[data-delmon]").forEach(b=>b.onclick=async()=>{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Tap again to delete";return}if(!await delItem("monitor",b.dataset.delmon))return;S.monitor=S.monitor.filter(x=>x.id!==b.dataset.delmon);render()});
+}
+async function monitorPhotos(files){
+  if(mon.busy||live)return;
+  if(files.length<4){toast("Choose at least 4 photos");return}
+  files=files.sort((a,b)=>a.lastModified-b.lastModified).slice(0,48);
+  const t0=files[0].lastModified;let durMin=(files.at(-1).lastModified-t0)/60000;const known=durMin>=10;
+  if(!known){durMin=+$("#monDur").value||0;if(durMin<10){$("#monStatus").textContent="The photos don't carry their times. Enter how many minutes there were between the first and the last under \"Real length\", then choose them again.";return}}
+  else{const d=new Date(t0);$("#monDate").value=dstr(d);$("#monStart").value=pad(d.getHours())+":"+pad(d.getMinutes())}
+  const frames=[];const max=monView==="front"?1280:640;
+  try{for(let i=0;i<files.length;i++){const src=await fileToCanvas(files[i]);const k=Math.min(1,max/Math.max(src.width,src.height));const c=document.createElement("canvas");c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+    frames.push({canvas:c,w:c.width,h:c.height,blob:await new Promise(r=>c.toBlob(r,"image/jpeg",0.82)),t:known?(files[i].lastModified-t0)/60000:durMin*i/(files.length-1)})}}
+  catch(e){$("#monStatus").textContent="Couldn't open those photos.";return}
+  const interval=Math.max(1,Math.round(durMin/(frames.length-1)));
+  if(monView==="front")runFront({frames,durMin,interval,source:"photos"});else runMonitor({live:true,source:"photos",frames,durMin,interval});
 }
 function drawMarks(fr){
   const c=document.createElement("canvas");c.width=fr.w;c.height=fr.h;const g=c.getContext("2d");g.drawImage(fr.canvas,0,0);
@@ -2132,10 +2407,11 @@ function drawMarks(fr){
   return c;
 }
 async function runMonitor(file){
-  const status=$("#monStatus"),out=$("#monOut");
+  const status=$("#monStatus"),out=$("#monOut"),front=monView==="front"&&!file?.live;
   const sample=await getSample();
-  if(!sample){status.textContent="Claude isn't available in this view. Open Neck Lab inside Claude.";return}
-  const lim=await sample.limits().catch(()=>null);if(!lim?.images){status.textContent="Sending images to Claude isn't available in this view.";return}
+  if(front&&mon.busy)return;
+  if(!front&&!sample){status.textContent="Claude isn't available in this view. Open Neck Lab inside Claude.";return}
+  const lim=front?null:await sample.limits().catch(()=>null);if(!front&&!lim?.images){status.textContent="Sending images to Claude isn't available in this view.";return}
   const isLive=!!file?.live;
   const date=$("#monDate").value||today(),start=$("#monStart").value||"",interval=isLive?file.interval:(+$("#monInt").value||5),durIn=isLive?file.durMin:(+$("#monDur").value||0);
   const t0=$("#monT0").value,t1=$("#monT1").value,note=$("#monNote").value.trim();
@@ -2152,10 +2428,11 @@ async function runMonitor(file){
   catch(e){finish();status.textContent="Couldn't open that video. Try a different format, or export it from Photos first.";return}
   durMin=durIn||videoSec/60;
   if(!durIn&&videoSec<180){status.innerHTML=`This clip is only ${Math.round(videoSec)} s long. If it's a time-lapse, enter the real length in minutes above and choose the file again.`;finish();return}
-  const n=Math.max(4,Math.min(48,Math.floor(durMin/interval)+1));
+  const n=front?Math.max(8,Math.min(120,Math.floor(durMin)+1)):Math.max(4,Math.min(48,Math.floor(durMin/interval)+1));
   const fracs=Array.from({length:n},(_,k)=>k/(n-1)*0.995);
-  try{({frames}=await extractAt(file,fracs,640))}catch(e){finish();status.textContent="Couldn't take frames from that video. A shorter clip or time-lapse usually works.";return}
+  try{({frames}=await extractAt(file,fracs,front?1280:640))}catch(e){finish();status.textContent="Couldn't take frames from that video. A shorter clip or time-lapse usually works.";return}
   frames.forEach((f,k)=>f.t=fracs[k]/0.995*durMin);
+  if(front){finish();return runFront({frames,durMin,interval:Math.round(durMin/n*10)/10,source:"video"})}
   }
   const B=Math.max(1,Math.min(8,lim.images.maxCount||8));
   const prev=[...S.posture].filter(p=>p.view==="side_sit"&&p.metrics?.cva!=null).map(p=>p.metrics.cva);
@@ -2186,16 +2463,21 @@ Return ONLY a JSON array with one object per image, in order: [{"i": frame numbe
       f.cva=tr&&c7&&f.present&&!f.standing?deg(Math.atan2(c7[1]-tr[1],Math.abs(tr[0]-c7[0]))):null;
       if(f.cva!=null&&(f.cva<5||f.cva>85)){f.cva=null;f.conf="low"}
       f.gaze=ey&&sc?-deg(Math.atan2(sc[1]-ey[1],Math.abs(sc[0]-ey[0]))):null;
+      // Lengths as a share of the picture width, comparable within the session because the camera stands still.
+      const ac=P("acromion"),use=f.present&&!f.standing&&f.conf!=="low";
+      f.scr=use&&ey&&sc?Math.abs(sc[0]-ey[0])/f.w:null;f.gap=use&&tr&&ac?(ac[1]-tr[1])/f.w:null;f.ey=use&&tr?tr[1]/f.w:null;
     });
   }
-  const fr=frames.map(f=>({t:Math.round(f.t*10)/10,cva:f.cva!=null?Math.round(f.cva*10)/10:null,gaze:f.gaze!=null?Math.round(f.gaze):null,present:f.present,standing:f.standing,act:f.act,conf:f.conf}));
-  const stats=monitorStats(fr,durMin);
+  const r4=x=>x==null?null:Math.round(x*1e4)/1e4;
+  const fr=frames.map(f=>({t:Math.round(f.t*10)/10,cva:f.cva!=null?Math.round(f.cva*10)/10:null,gaze:f.gaze!=null?Math.round(f.gaze):null,present:f.present,standing:f.standing,act:f.act,conf:f.conf,scr:r4(f.scr),gap:r4(f.gap),ey:r4(f.ey)}));
+  const stats=monitorStats(fr,durMin);stats.view="side";
+  stats.change=changeFrom(fr.filter(f=>f.present&&!f.standing&&f.conf!=="low"),durMin,"side",file?.source==="photos");
   // Keep 8 small marked thumbnails: evenly spread, so the record shows what Claude measured.
   const pick=[...new Set(Array.from({length:Math.min(8,frames.length)},(_,k)=>Math.round(k*(frames.length-1)/Math.max(1,Math.min(8,frames.length)-1))))];
   const thumbs=pick.map(k=>{const m=drawMarks(frames[k]);const c=document.createElement("canvas");const sc=Math.min(1,220/Math.max(m.width,m.height));c.width=Math.round(m.width*sc);c.height=Math.round(m.height*sc);c.getContext("2d").drawImage(m,0,0,c.width,c.height);return {t:fr[k].t,cva:fr[k].cva,img:c.toDataURL("image/jpeg",0.6)}});
-  const rec={date,ts:Date.now(),start,durMin:Math.round(durMin),interval,note,source:isLive?"live":"video",tensionStart:t0===""?null:+t0,tensionEnd:t1===""?null:+t1,frames:fr,stats,thumbs,summary:null};
+  const rec={date,ts:Date.now(),start,durMin:Math.round(durMin),interval,note,source:isLive?(file.source||"live"):"video",tensionStart:t0===""?null:+t0,tensionEnd:t1===""?null:+t1,frames:fr,stats,thumbs,summary:null};
   mon.frames=frames;mon.result=rec;
-  out.innerHTML=`${monChart(fr,start,durMin)}${monStatsHtml(stats)}<details><summary class="small" style="cursor:pointer;font-weight:600">Check the frames (${frames.length})</summary><p class="small muted">Orange dots are where Claude placed ear, neck and shoulder. If several are clearly off, the angles are unreliable; re-record with the ear and neck better in view.</p><div class="thumbs" id="monThumbs"></div></details><div id="monSum"></div>`;
+  out.innerHTML=`${sessionHtml(rec)}<details><summary class="small" style="cursor:pointer;font-weight:600">Check the frames (${frames.length})</summary><p class="small muted">Orange dots are where Claude placed ear, neck and shoulder. If several are clearly off, the angles are unreliable; re-record with the ear and neck better in view.</p><div class="thumbs" id="monThumbs"></div></details><div id="monSum"></div>`;
   const th=$("#monThumbs");frames.forEach((f,k)=>{const fig=document.createElement("figure");const im=document.createElement("img");im.src=drawMarks(f).toDataURL("image/jpeg",0.7);im.alt="Frame";im.style.aspectRatio="auto";const cap=document.createElement("figcaption");cap.className="num";cap.textContent=clockAt(start,f.t)+(f.cva!=null?" · "+r1(f.cva)+"°":f.present?" · –":" · away")+(f.conf==="low"?" (low)":"");fig.append(im,cap);th.appendChild(fig)});
   status.innerHTML=`<span class="spin"></span> Writing the session summary…`;
   const dl=S.daily.find(d=>d.date===date);
@@ -2205,12 +2487,14 @@ Key framing: no single sitting posture is proven to cause neck pain; long period
 Session: ${date}, started ${start||"unknown"}, ${Math.round(durMin)} min, frame every ${interval} min. Activity: ${note||"not given"}. Neck tension start ${t0||"?"} / end ${t1||"?"} (0-10).
 Per-frame data (t = minutes from start): ${JSON.stringify(fr)}
 Computed stats: ${JSON.stringify(stats)}
+${POSTURE_KEY}
+His own observations: ${JSON.stringify(OBSERVED)}
 His standing/seated CVA from posture photos: ${JSON.stringify(S.posture.filter(p=>p.metrics?.cva!=null).map(p=>({date:p.date,view:p.view,cva:Math.round(p.metrics.cva)})))}
 Earlier desk sessions: ${JSON.stringify((S.monitor||[]).map(s=>({date:s.date,dur:s.durMin,stats:s.stats,tension:[s.tensionStart,s.tensionEnd]})))}
 His daily log that day: ${JSON.stringify(dl||null)}
 Safety rules from his history: ${JSON.stringify(cautions(S.profile?.intake).map(c=>c.title))}
 Write plain text, under 200 words, bullets with "- " allowed, no other markdown:
-1. Verdict: is his baseline head position forward, does it drift over time, or does it drop in specific periods (name clock times and activities)?
+1. What changed from the start of the session (head forward, closer to the screen, shoulder up), and when (clock times and activities)? This is his main question. Say so if nothing changed beyond the ±5° error.
 2. Movement: how often he changed position or got up; longest still stretch.
 3. Screen: what the gaze angle suggests about screen height, if available.
 4. One or two concrete changes to test before the next recording, and when to re-record.
@@ -2574,7 +2858,7 @@ function deskCard(){
   const ds=[...(S.desk||[])].sort((a,b)=>a.date<b.date?1:-1).slice(0,10);
   const pct=v=>v==null?"–":v+"%";
   return `<div class="card"><div class="row between"><h2>Desk helper</h2><span class="pill ${deskStatus?.ok?"good":""}">${deskStatus?.ok?"Connected":ds.length?"Last "+fmtD(ds[0].date):"Not connected"}</span></div>
-   <p class="small muted">Arrival, breaks, sitting and standing, and webcam posture from the helper on your work computer. Webcam numbers compare you with your own calibration, so watch the trend over days.</p>
+   <p class="small muted">Arrival, breaks, sitting and standing, and webcam posture from the helper on your work computer. Webcam percentages are the share of time that differed from the start of the same work block. Details are under Posture → Desk monitor.</p>
    ${ds.length?`<div class="tw"><table class="t"><tr><th>Day</th><th>Arrived</th><th>At desk</th><th>Breaks</th><th>Longest</th><th>Standing</th><th>Shoulders up</th><th>Right high</th><th>Head fwd</th></tr>${ds.map(d=>`<tr><td>${esc(fmtD(d.date))}</td><td class="num">${esc(d.arrival||"–")}</td><td class="num">${r1((d.active_min||0)/60)} h</td><td class="num">${d.breaks??"–"}</td><td class="num">${d.longest_stretch_min??"–"} min</td><td class="num">${d.active_min?Math.round(100*(d.stand_min||0)/d.active_min)+"%":"–"}</td><td class="num">${pct(d.posture?.shoulders_raised_pct)}</td><td class="num">${pct(d.posture?.right_shoulder_high_pct)}</td><td class="num">${pct(d.posture?.head_forward_pct)}</td></tr>`).join("")}</table></div>`:`<p class="small">Install the desk helper on your work computer, then open this app there in Chrome or Edge. It picks up the summaries by itself.</p>`}
    <div class="row"><button class="btn sm" id="deskPull">Fetch now</button></div></div>`;
 }
